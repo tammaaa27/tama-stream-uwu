@@ -1,16 +1,16 @@
 [
     {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Alqanime.cs3",
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Hidoristream.cs3",
         "status": 1,
-        "version": 11,
-        "name": "Alqanime",
-        "internalName": "Alqanime",
+        "version": 1,
+        "name": "Hidoristream",
+        "internalName": "Hidoristream",
         "authors": [
             "Tama Kun",
             "Miku"
         ],
         "description": "Hidoristream \u2014 Anime Subtitle Indonesia",
-        "fileSize": 96187,
+        "fileSize": 96256,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -20,7 +20,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=v10.hidoristream.online&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-67c25598e62fa527bce4928aeff278596ef191644daaf98a19bd594708a44ce6"
+        "fileHash": "sha256-a7623728ce58b1f9336851c8729eee1e458b65f2b1cb39140e5b4bd75a610a0d"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
