@@ -36,12 +36,12 @@ subprojects {
     apply(plugin = "com.lagradost.cloudstream3.gradle")
 
     cloudstream {
-        setRepo(System.getenv("GITHUB_REPOSITORY") ?: "https://github.com/HatsuneMikuUwU/AnimeX")
-        authors = listOf("Miku")
+        setRepo(System.getenv("GITHUB_REPOSITORY") ?: "https://github.com/tammaaa27/tama-stream-uwu")
+        authors = listOf("Tama Kun")
     }
 
     android {
-        namespace = "com.miku"
+        namespace = "com.tama"
         compileSdk = 35
 
         defaultConfig {
@@ -56,7 +56,6 @@ subprojects {
         tasks.withType<KotlinJvmCompile>().configureEach {
             compilerOptions {
                 jvmTarget.set(JvmTarget.JVM_17)
-
                 freeCompilerArgs.addAll(
                     "-Xno-call-assertions",
                     "-Xno-param-assertions",
@@ -68,27 +67,27 @@ subprojects {
 
     dependencies {
         add("cloudstream", "com.lagradost:cloudstream3:pre-release")
-        
+
         // Kotlin & Coroutines
         add("implementation", kotlin("stdlib"))
         add("implementation", "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
         add("implementation", "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
         add("implementation", "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
-        
+
         // Network & Scraping
         add("implementation", "com.github.Blatzar:NiceHttp:0.4.18")
         add("implementation", "com.squareup.okhttp3:okhttp:5.4.0")
         add("implementation", "org.jsoup:jsoup:1.23.2")
-        
+
         // JSON Parsing
         add("implementation", "com.fasterxml.jackson.module:jackson-module-kotlin:2.22.1")
         add("implementation", "com.fasterxml.jackson.core:jackson-databind:2.22.2")
         add("implementation", "com.google.code.gson:gson:2.14.0")
-        
+
         // JavaScript Evaluation
         add("implementation", "com.faendir.rhino:rhino-android:1.6.0")
         add("implementation", "app.cash.quickjs:quickjs-android:0.9.2")
-        
+
         // Utils & Core
         add("implementation", "me.xdrop:fuzzywuzzy:1.4.0")
         add("implementation", "androidx.core:core-ktx:1.19.0")

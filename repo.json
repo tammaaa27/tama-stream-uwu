@@ -1,9 +1,8 @@
 {
-    "name": "AnimeX",
-    "iconUrl": "https://avatars.githubusercontent.com/u/146099520?v=4&size=512",
-    "description": "A curated collection of CloudStream extensions for anime and donghua, with Indonesian subtitles",
-    "manifestVersion": 1,
-    "pluginLists": [
-      "https://raw.githubusercontent.com/HatsuneMikuUwU/AnimeX/builds/plugins.json"
-    ]
+  "name": "Tama Stream UwU",
+  "description": "CloudStream extensions maintained by Tama Kun",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/plugins.json"
+  ]
 }

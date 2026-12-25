@@ -9,9 +9,6 @@ on:
     branches:
       - master
       - main
-    paths-ignore:
-      - '*.md'
-      - '.gitignore'
   workflow_dispatch:
 
 permissions:
@@ -23,87 +20,88 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - name: Checkout Source
+      - name: Checkout source
         uses: actions/checkout@v7
         with:
           path: src
           fetch-depth: 0
-          fetch-tags: true
 
-      - name: Checkout Builds Branch
-        uses: actions/checkout@v7
-        with:
-          ref: builds
-          path: builds
-          fetch-depth: 0
-
-      - name: Clean old builds
+      - name: Check for extension modules
+        id: modules
+        working-directory: ${{ github.workspace }}/src
         run: |
-          rm -f "${GITHUB_WORKSPACE}/builds"/*.cs3 || true
-          rm -f "${GITHUB_WORKSPACE}/builds"/*.jar || true
+          if find . -mindepth 2 -maxdepth 2 -type f -name 'build.gradle.kts' -print -quit | grep -q .; then
+            echo "has_extensions=true" >> "$GITHUB_OUTPUT"
+            echo "Extension modules found."
+          else
+            echo "has_extensions=false" >> "$GITHUB_OUTPUT"
+            echo "No extension modules yet; skipping the build."
+          fi
 
-      - name: Setup JDK 21
+      - name: Set up JDK 21
+        if: steps.modules.outputs.has_extensions == 'true'
         uses: actions/setup-java@v6
         with:
           java-version: "21"
           distribution: temurin
           cache: gradle
 
-      - name: Setup Android SDK
+      - name: Set up Android SDK
+        if: steps.modules.outputs.has_extensions == 'true'
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
 
-      - name: Build Plugins
+      - name: Build plugins
+        if: steps.modules.outputs.has_extensions == 'true'
         working-directory: ${{ github.workspace }}/src
-        env:
-          DUBBINDO_PASSWORD: ${{ secrets.DUBBINDO_PASS }}
-          DUBBINDO_USERNAME: ${{ secrets.DUBBINDO_USER }}
         run: |
           set -euo pipefail
           chmod +x gradlew
           ./gradlew make makePluginsJson --no-daemon --stacktrace --refresh-dependencies
 
-          shopt -s nullglob
+          shopt -s globstar nullglob
           files=(**/build/*.cs3)
           if [ ${#files[@]} -eq 0 ]; then
             echo "ERROR: no .cs3 files produced"
             exit 1
           fi
-          cp "${files[@]}" "${GITHUB_WORKSPACE}/builds/"
-          cp build/plugins.json "${GITHUB_WORKSPACE}/builds/"
 
-          echo "Built packages:"
-          ls -la "${GITHUB_WORKSPACE}/builds"/*.cs3
+          mkdir -p "${RUNNER_TEMP}/tama-build-output"
+          cp "${files[@]}" "${RUNNER_TEMP}/tama-build-output/"
+          cp build/plugins.json "${RUNNER_TEMP}/tama-build-output/"
 
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: plugins-${{ github.sha }}
-          path: |
-            builds/*.cs3
-            builds/plugins.json
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Push builds branch
-        working-directory: ${{ github.workspace }}/builds
+      - name: Publish to builds branch
+        if: steps.modules.outputs.has_extensions == 'true'
+        working-directory: ${{ github.workspace }}/src
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git config --local user.name "github-actions[bot]"
+          REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          BUILD_DIR="${GITHUB_WORKSPACE}/builds"
 
-          git add -A
+          if git ls-remote --exit-code --heads "$REMOTE_URL" builds >/dev/null 2>&1; then
+            git -c http.extraheader="$AUTH_HEADER" clone --depth=1 --branch builds "$REMOTE_URL" "$BUILD_DIR"
+          else
+            mkdir -p "$BUILD_DIR"
+            git -C "$BUILD_DIR" init -b builds
+            git -C "$BUILD_DIR" remote add origin "$REMOTE_URL"
+          fi
 
-          if git diff --staged --quiet; then
-            echo "Nothing to commit on builds branch."
+          rm -f "$BUILD_DIR"/*.cs3 "$BUILD_DIR"/*.jar "$BUILD_DIR"/plugins.json
+          cp "${RUNNER_TEMP}"/tama-build-output/*.cs3 "$BUILD_DIR"/
+          cp "${RUNNER_TEMP}"/tama-build-output/plugins.json "$BUILD_DIR"/
+
+          git -C "$BUILD_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$BUILD_DIR" config user.name "github-actions[bot]"
+          git -C "$BUILD_DIR" add -A
+
+          if git -C "$BUILD_DIR" diff --cached --quiet; then
+            echo "No changes to publish."
             exit 0
           fi
 
-          if git rev-parse --verify HEAD >/dev/null 2>&1; then
-            git commit -m "Build ${GITHUB_SHA}"
-          else
-            git commit --allow-empty -m "Build ${GITHUB_SHA}"
-          fi
-
-          git push origin HEAD:builds --force-with-lease
+          git -C "$BUILD_DIR" commit -m "Build ${GITHUB_SHA}"
+          git -C "$BUILD_DIR" -c http.extraheader="$AUTH_HEADER" push origin HEAD:builds
