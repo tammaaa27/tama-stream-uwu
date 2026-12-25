@@ -17,7 +17,7 @@
 
 | No. | Extension | Region | Content Type |
 | :--- | :--- | :--- | :--- |
-| 1 | **Alqanime** | 🇮🇩 ID | 🌸 Anime & 🐉 Donghua |
+| 1 | **Hidoristream** | 🇮🇩 ID | 🌸 Anime |
 | 2 | **Kuronime** | 🇮🇩 ID | 🌸 Anime |
 | 3 | **Otakudesu** | 🇮🇩 ID | 🌸 Anime |
 | 4 | **Sokuja** | 🇮🇩 ID | 🌸 Anime |
