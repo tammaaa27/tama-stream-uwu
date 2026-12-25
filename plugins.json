@@ -2,7 +2,7 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Hidoristream.cs3",
         "status": 1,
-        "version": 1,
+        "version": 2,
         "name": "Hidoristream",
         "internalName": "Hidoristream",
         "authors": [
@@ -10,7 +10,7 @@
             "Miku"
         ],
         "description": "Hidoristream \u2014 Anime Subtitle Indonesia",
-        "fileSize": 96256,
+        "fileSize": 109113,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -20,7 +20,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=v10.hidoristream.online&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-a7623728ce58b1f9336851c8729eee1e458b65f2b1cb39140e5b4bd75a610a0d"
+        "fileHash": "sha256-41000b6b716bb1a2763b9688536c99bb636bb8cf9bdfb5620170574f369e4922"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
