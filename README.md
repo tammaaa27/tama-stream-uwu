@@ -35,6 +35,8 @@ On Windows:
 
 GitHub Actions builds the `.cs3` packages and publishes them, along with `plugins.json`, to the `builds` branch.
 
+The initial build is pending CI validation; the imported providers have not yet been compiled and tested together in this repository.
+
 ## Install in CloudStream
 
 Add this repository manifest URL:
