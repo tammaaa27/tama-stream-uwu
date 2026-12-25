@@ -2,11 +2,11 @@ android {
     namespace = "com.alqanime"
 }
 
-version = 10
+version = 11
 
 cloudstream {
     language = "id"
-    description = "Alqanime — Streaming Anime, Donghua Subtitle Indonesia"
+    description = "Hidoristream — Anime Subtitle Indonesia"
     authors = listOf("Tama Kun", "Miku")
     status = 1
     tvTypes = listOf(
@@ -14,5 +14,5 @@ cloudstream {
         "OVA",
         "Anime",
     )
-    iconUrl = "https://www.google.com/s2/favicons?domain=alqanime.net&sz=%size%"
+    iconUrl = "https://www.google.com/s2/favicons?domain=v10.hidoristream.online&sz=%size%"
 }
