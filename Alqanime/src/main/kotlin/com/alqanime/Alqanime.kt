@@ -18,8 +18,8 @@ import java.net.URI
 import java.net.URLDecoder
 
 class Alqanime : MainAPI() {
-    override var mainUrl = "https://alqanime.net"
-    override var name = "Alqanime"
+    override var mainUrl = "https://v10.hidoristream.online"
+    override var name = "Hidoristream"
     override val hasMainPage = true
     override var lang = "id"
     override val hasDownloadSupport = true
@@ -56,13 +56,12 @@ class Alqanime : MainAPI() {
 
     override val mainPage = mainPageOf(
         "$mainUrl/" to "Latest Releases",
-        "$mainUrl/advanced-search/?status=ongoing&order=update" to "Ongoing",
-        "$mainUrl/advanced-search/?status=completed&order=update" to "Complete",
-        "$mainUrl/advanced-search/?type[]=movie&order=update" to "Movie",
-        "$mainUrl/tag/donghua/" to "Donghua"
+        "$mainUrl/anime/?order=update&status=ongoing&type=" to "Ongoing",
+        "$mainUrl/anime/?order=update&status=completed&type=" to "Complete",
+        "$mainUrl/anime/?order=update&status=&type=Movie" to "Movies"
     )
 
-    // Alqanime uses the root route for page 1. WordPress only adds /page/N/ for later pages.
+    // Hidoristream uses /anime/ for its catalog and WordPress-style pagination.
     private fun getPageUrl(baseUrl: String, page: Int): String {
         if (page <= 1) return baseUrl
         val parts = baseUrl.split("?", limit = 2)
@@ -95,7 +94,7 @@ class Alqanime : MainAPI() {
 
         if (isCloudflareChallenge) {
             throw IllegalStateException(
-                "Alqanime is still returning a Cloudflare verification page. " +
+                "Hidoristream is still returning a Cloudflare verification page. " +
                     "CloudStream could not obtain the catalog HTML."
             )
         }
@@ -109,7 +108,7 @@ class Alqanime : MainAPI() {
     }
 
     private fun parseAnimeCards(document: org.jsoup.nodes.Document): List<AnimeSearchResponse> {
-        val selectors = ".listupd article.bs, .listupd article, .listupd .bsx, .listupd .bs, article.bs, .bsx, .bs"
+        val selectors = ".listupd article, .listupd .bs, .listupd .bsx, .listupd .animepost, article.bs, article, .bsx, .bs, .animepost"
         val cards = document.select(selectors)
             .mapNotNull { it.toSearchResult() }
             .distinctBy { it.url }
@@ -178,7 +177,7 @@ class Alqanime : MainAPI() {
     override suspend fun load(url: String): LoadResponse? {
         val document = getDocument(url)
 
-        val rawTitle = document.selectFirst("h1.entry-title")?.text()?.trim() ?: return null
+        val rawTitle = document.selectFirst("h1.entry-title, h1.title, h1")?.text()?.trim() ?: return null
         val title = rawTitle
             .replace(Regex("\\s*\\(Episode[^)]*\\)", RegexOption.IGNORE_CASE), "")
             .replace(Regex("\\s*Sub Indo\\b.*", RegexOption.IGNORE_CASE), "")
@@ -313,6 +312,31 @@ class Alqanime : MainAPI() {
             }
         }
 
+        // Hidoristream exposes episode pages as individual links on the series page.
+        if (episodes.isEmpty()) {
+            val episodeAnchors = document.select(
+                ".eplister a[href], .episodelist a[href], .episode-list a[href], " +
+                    ".episodes a[href], a[href*=\"episode\"]"
+            )
+            episodeAnchors.forEach { anchor ->
+                val episodeUrl = fixUrlNull(anchor.attr("href")) ?: return@forEach
+                if (!episodeUrl.startsWith(mainUrl, ignoreCase = true)) return@forEach
+                val label = anchor.text().trim().ifBlank { anchor.attr("title").trim() }
+                if (label.isBlank()) return@forEach
+                val number = Regex("Episode\\s*(\\d+)", RegexOption.IGNORE_CASE)
+                    .find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    ?: Regex("(?:Ep|Eps)\\.?\\s*(\\d+)", RegexOption.IGNORE_CASE)
+                        .find(label)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                if (episodes.none { it.data == episodeUrl }) {
+                    episodes.add(newEpisode(episodeUrl) {
+                        this.name = label
+                        this.episode = number
+                        this.posterUrl = coverBg ?: poster
+                    })
+                }
+            }
+        }
+
         val tracker = APIHolder.getTracker(
             listOfNotNull(title, japName).distinct(),
             TrackerType.getTypes(type),
@@ -394,7 +418,22 @@ class Alqanime : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val links = parseEpisodeLinks(data)
+        var links = parseEpisodeLinks(data)
+        if (links.isEmpty() && data.startsWith("http", ignoreCase = true)) {
+            val episodeDocument = runCatching { getDocument(data) }.getOrNull()
+            if (episodeDocument != null) {
+                links = episodeDocument.select(
+                    "iframe[src], video[src], video source[src], source[src], " +
+                        "a[href*=download], a[href*=terabox], a[href*=acefile], " +
+                        "a[href*=mediafire], a[href*=mirrored], a[href*=buzzheavier], a[href*=drive.google]"
+                ).mapNotNull { element ->
+                    val raw = element.attr("src").ifBlank { element.attr("href") }
+                    val resolved = normalizeUrl(raw, data) ?: return@mapNotNull null
+                    if (resolved.startsWith(mainUrl, ignoreCase = true)) return@mapNotNull null
+                    EpisodeLink(resolved, element.text().ifBlank { element.attr("title") })
+                }.distinctBy { it.url }
+            }
+        }
         if (links.isEmpty()) return false
 
         var emitted = false
