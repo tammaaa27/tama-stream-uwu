@@ -1,0 +1,178 @@
+[
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Alqanime.cs3",
+        "status": 1,
+        "version": 7,
+        "name": "Alqanime",
+        "internalName": "Alqanime",
+        "authors": [
+            "Tama Kun",
+            "Miku"
+        ],
+        "description": "Alqanime \u2014 Streaming Anime, Donghua Subtitle Indonesia",
+        "fileSize": 92646,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "AnimeMovie",
+            "OVA",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=alqanime.net&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-8ab168c6226b9c48b667202ea3a1d19d838854eda4b906214da19c6352bc703f"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
+        "status": 3,
+        "version": 11,
+        "name": "Idlix",
+        "internalName": "Idlix",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 64693,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://z4.idlixku.com&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-dc35c2e29a8e43af5eca0d805b3a3a0b88fce21e9bf9a2a40542abd558859880"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
+        "status": 3,
+        "version": 5,
+        "name": "Kuronime",
+        "internalName": "Kuronime",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 29751,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "AnimeMovie",
+            "OVA",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuronime.sbs&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-c043d682f5914c66e5cf4289cb4761418b31b0f596327df14eb5c90414dcaa9b"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/LK21.cs3",
+        "status": 3,
+        "version": 9,
+        "name": "LK21",
+        "internalName": "LK21",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 37408,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "TvSeries",
+            "Movie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://tv13.lk21official.cc&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-53a2a9fb35d095e9d7e2bd57842018fe074cb2952ed7f0fbb6398fe8d85abce0"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/MovieBox.cs3",
+        "status": 3,
+        "version": 6,
+        "name": "MovieBox",
+        "internalName": "MovieBox",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 38951,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://moviebox01.com&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-8e052b6fb9866aa2172a863455b977029efc6007615689e43036c401ddef9891"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/NontonAnimeID.cs3",
+        "status": 3,
+        "version": 8,
+        "name": "NontonAnimeID",
+        "internalName": "NontonAnimeID",
+        "authors": [
+            "Tama Kun",
+            "Miku"
+        ],
+        "description": "NontonAnimeID \u2014 Streaming Anime Subtitle Indonesia",
+        "fileSize": 53108,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "AnimeMovie",
+            "Anime",
+            "OVA"
+        ],
+        "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://s13.nontonanimeid.boats&size=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-bf584d35f478fe972bf94835e093e2e9954229b2de4df4dd62f4c799a934648b"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Otakudesu.cs3",
+        "status": 3,
+        "version": 3,
+        "name": "Otakudesu",
+        "internalName": "Otakudesu",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 37409,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "AnimeMovie",
+            "OVA",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.show&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-cb563efe54a3df2e88d9a7eb7fbc720dcd9807d480ba9f7805bd9f4123b6d4da"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
+        "status": 1,
+        "version": 5,
+        "name": "Sokuja",
+        "internalName": "Sokuja",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 25071,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "AnimeMovie",
+            "OVA",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://x6.sokuja.uk&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-8f4e99516d3be73853367401beef31bffdd359320d3ab2aad28bf41cefc7ac0d"
+    }
+]
