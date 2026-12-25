@@ -25,14 +25,14 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
         "status": 3,
-        "version": 11,
+        "version": 12,
         "name": "Idlix",
         "internalName": "Idlix",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 64693,
+        "fileSize": 67477,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -41,7 +41,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://z4.idlixku.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-dc35c2e29a8e43af5eca0d805b3a3a0b88fce21e9bf9a2a40542abd558859880"
+        "fileHash": "sha256-d7f48ff449fb39c7ea6a30120e2262ea12ad0ccfcbb28320ea3153d18f5c71a3"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
