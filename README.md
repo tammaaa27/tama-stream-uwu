@@ -45,7 +45,7 @@
 ### Manual Installation
 
 1. Open **CloudStream**.
-2. Go to **Settings** → **Extensions** → **Extension repositories** (the menu name may vary by app version).
+2. Go to **Settings** → **Extensions** → **Add** **Repository**
 3. Select **Add repository**.
 4. Copy and paste the repository URL below:
 
