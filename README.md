@@ -42,19 +42,21 @@
 
 ## 🚀 How to Install
 
-### Option 1: 1-Click Install (Mobile)
+### Manual Installation
 
-Open this page on an Android device with **CloudStream** installed, then tap the button below to add Tama Stream UwU automatically.
+1. Open **CloudStream**.
+2. Go to **Settings** → **Extensions** → **Extension repositories** (the menu name may vary by app version).
+3. Select **Add repository**.
+4. Copy and paste the repository URL below:
 
-<div align="center">
+   ```text
+   https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json
+   ```
 
-<a href="cloudstreamrepo://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json">
-  <img src="https://img.shields.io/badge/⚡_Install_Repository-CloudStream-005FFF?style=for-the-badge&logo=android&logoColor=white" alt="Install Tama Stream UwU in CloudStream">
-</a>
+5. Confirm/add the repository, then open the **Extensions** page.
+6. Find the Tama Stream UwU extensions you want and install them.
 
-</div>
-
-If the button does not open CloudStream, make sure the app is installed and try opening this page in your Android browser.
+If the repository does not appear, check that the URL was copied correctly and that your CloudStream app can access the internet.
 
 ---
 
