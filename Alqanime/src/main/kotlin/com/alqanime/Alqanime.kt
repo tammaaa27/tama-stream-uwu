@@ -43,10 +43,11 @@ class Alqanime : MainAPI() {
         }
     }
 
+    // Do not spoof a desktop User-Agent here. Cloudflare clearance can be
+    // bound to the User-Agent used by CloudStream's WebView solver.
     private val commonHeaders = mapOf(
-        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-        "Accept-Language" to "en-US,en;q=0.5",
+        "Accept-Language" to "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
         "Referer" to mainUrl
     )
 
@@ -74,18 +75,29 @@ class Alqanime : MainAPI() {
             url,
             headers = commonHeaders,
             referer = mainUrl,
-            timeout = 20000L,
+            timeout = 60000L,
             interceptor = cloudflareInterceptor
         )
         val document = response.document
         val pageText = document.text().lowercase()
-        if (
+        val pageHtml = document.outerHtml().lowercase()
+        val isCloudflareChallenge =
             pageText.contains("just a moment") ||
+            pageText.contains("one moment, please") ||
+            pageText.contains("please wait while your request is being verified") ||
             pageText.contains("verify you are human") ||
             pageText.contains("checking your browser") ||
+            pageHtml.contains("challenge-platform") ||
+            pageHtml.contains("challenges.cloudflare.com") ||
+            pageHtml.contains("_cf_chl_opt") ||
+            pageHtml.contains("cf-browser-verification") ||
             (pageText.contains("enable javascript") && pageText.contains("cloudflare"))
-        ) {
-            throw IllegalStateException("Alqanime returned a Cloudflare verification page instead of its catalog.")
+
+        if (isCloudflareChallenge) {
+            throw IllegalStateException(
+                "Alqanime is still returning a Cloudflare verification page. " +
+                    "CloudStream could not obtain the catalog HTML."
+            )
         }
         return document
     }
