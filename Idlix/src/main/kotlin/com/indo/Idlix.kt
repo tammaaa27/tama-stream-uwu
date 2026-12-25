@@ -99,10 +99,88 @@ class Idlix : MainAPI() {
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         ensureMainUrl()
-        val sections = listOfNotNull(
-            getApiSection("Movies", page, "api/movies"),
-            getApiSection("TV Series", page, "api/series"),
+
+        val response = app.get(
+            "$mainUrl/api/homepage",
+            headers = apiHeaders,
+            interceptor = cfKiller
         )
+        val homepage = runCatching { JSONObject(response.text) }.getOrNull()
+            ?: return newHomePageResponse(
+                listOfNotNull(
+                    getApiSection("Movies", page, "api/movies"),
+                    getApiSection("TV Series", page, "api/series"),
+                )
+            )
+
+        val sourceGroups = listOfNotNull(
+            homepage.optJSONArray("above"),
+            homepage.optJSONArray("below")
+        )
+        if (sourceGroups.isEmpty()) {
+            return newHomePageResponse(
+                listOfNotNull(
+                    getApiSection("Movies", page, "api/movies"),
+                    getApiSection("TV Series", page, "api/series"),
+                )
+            )
+        }
+
+        val seenSections = mutableSetOf<String>()
+        val sections = mutableListOf<HomePageList>()
+
+        for (group in sourceGroups) {
+            for (index in 0 until group.length()) {
+                val section = group.optJSONObject(index) ?: continue
+                val sectionName = section.optString("title", "").trim()
+                if (sectionName.isBlank()) continue
+
+                // Intentionally omit the seasonal Christmas Movies carousel.
+                if (sectionName.contains("christmas", ignoreCase = true)) continue
+                if (!seenSections.add(sectionName.lowercase())) continue
+
+                val data = section.optJSONArray("data") ?: continue
+                val items = (0 until data.length()).mapNotNull { itemIndex ->
+                    val item = data.optJSONObject(itemIndex) ?: return@mapNotNull null
+                    val slug = item.optString("slug", "").trim()
+                    val title = item.optString("title", "").trim()
+                    if (slug.isBlank() || title.isBlank()) return@mapNotNull null
+
+                    val isSeries = item.optString("contentType", "")
+                        .equals("series", ignoreCase = true)
+                    val href = if (isSeries) "/series/$slug" else "/movie/$slug"
+                    val posterPath = item.optString("posterPath", "")
+                    val poster = if (posterPath.isNotBlank()) {
+                        if (posterPath.startsWith("http", ignoreCase = true)) posterPath
+                        else "https://image.tmdb.org/t/p/w500$posterPath"
+                    } else {
+                        null
+                    }
+                    val voteAvg = when (val value = item.opt("voteAverage")) {
+                        is Number -> value.toDouble()
+                        is String -> value.toDoubleOrNull()
+                        else -> null
+                    }
+
+                    if (isSeries) {
+                        newTvSeriesSearchResponse(title, fixUrl(href), TvType.TvSeries) {
+                            this.posterUrl = poster
+                            this.score = Score.from10(voteAvg)
+                        }
+                    } else {
+                        newMovieSearchResponse(title, fixUrl(href), TvType.Movie) {
+                            this.posterUrl = poster
+                            this.score = Score.from10(voteAvg)
+                        }
+                    }
+                }.distinctBy { it.url }
+
+                if (items.isNotEmpty()) {
+                    sections.add(HomePageList(sectionName, items))
+                }
+            }
+        }
+
         return newHomePageResponse(sections)
     }
 
