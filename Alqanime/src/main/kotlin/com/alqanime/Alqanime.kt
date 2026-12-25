@@ -3,6 +3,7 @@ package com.alqanime
 import android.util.Base64
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.LoadResponse.Companion.addActors
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.cloudstream3.LoadResponse.Companion.addAniListId
@@ -49,6 +50,9 @@ class Alqanime : MainAPI() {
         "Referer" to mainUrl
     )
 
+    // Keep one instance so Cloudflare clearance cookies are reused between requests.
+    private val cloudflareInterceptor = CloudflareKiller()
+
     override val mainPage = mainPageOf(
         "$mainUrl/page/%d/" to "Latest Releases",
         "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
@@ -63,7 +67,8 @@ class Alqanime : MainAPI() {
                 request.data.format(page),
                 headers = commonHeaders,
                 referer = mainUrl,
-                timeout = 15000L
+                timeout = 15000L,
+                interceptor = cloudflareInterceptor
             ).document
             parseAnimeCards(document)
         }.getOrDefault(emptyList())
@@ -122,12 +127,20 @@ class Alqanime : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
-        val document = app.get("$mainUrl/?s=$encodedQuery", headers = commonHeaders).document
+        val document = app.get(
+            "$mainUrl/?s=$encodedQuery",
+            headers = commonHeaders,
+            interceptor = cloudflareInterceptor
+        ).document
         return parseAnimeCards(document)
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val document = app.get(url, headers = commonHeaders).document
+        val document = app.get(
+            url,
+            headers = commonHeaders,
+            interceptor = cloudflareInterceptor
+        ).document
 
         val rawTitle = document.selectFirst("h1.entry-title")?.text()?.trim() ?: return null
         val title = rawTitle
