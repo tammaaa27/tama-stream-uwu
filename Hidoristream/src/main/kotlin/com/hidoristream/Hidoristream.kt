@@ -423,11 +423,17 @@ class Hidoristream : MainAPI() {
             val episodeDocument = runCatching { getDocument(data) }.getOrNull()
             if (episodeDocument != null) {
                 links = episodeDocument.select(
-                    "iframe[src], video[src], video source[src], source[src], " +
+                    "iframe[src], embed[src], video[src], video source[src], source[src], " +
                         "a[href*=download], a[href*=terabox], a[href*=acefile], " +
-                        "a[href*=mediafire], a[href*=mirrored], a[href*=buzzheavier], a[href*=drive.google]"
+                        "a[href*=mediafire], a[href*=mirrored], a[href*=buzzheavier], a[href*=drive.google], " +
+                        "[data-src], [data-url], [data-href], [data-link]"
                 ).mapNotNull { element ->
-                    val raw = element.attr("src").ifBlank { element.attr("href") }
+                    val raw = element.attr("src")
+                        .ifBlank { element.attr("href") }
+                        .ifBlank { element.attr("data-src") }
+                        .ifBlank { element.attr("data-url") }
+                        .ifBlank { element.attr("data-href") }
+                        .ifBlank { element.attr("data-link") }
                     val resolved = normalizeUrl(raw, data) ?: return@mapNotNull null
                     if (resolved.startsWith(mainUrl, ignoreCase = true)) return@mapNotNull null
                     EpisodeLink(resolved, element.text().ifBlank { element.attr("title") })
@@ -476,6 +482,32 @@ class Hidoristream : MainAPI() {
 
             if (resolvedUrl.isArchiveDownloadUrl()) continue
 
+            // Hidoristream embeds its player on stream.hidoristream.my.id. Resolve
+            // that page before attempting a generic extractor.
+            if (resolvedUrl.isHidoristreamEmbedUrl()) {
+                tryHidoristreamEmbed(
+                    resolvedUrl,
+                    qualityInt,
+                    "$mainUrl/",
+                    subtitleCallback,
+                    ::markEmit
+                )
+                continue
+            }
+
+            // Mirrored.to's .mp4_links URL is an HTML link directory, not a video.
+            // Resolve its download table and then pass each host page to CloudStream.
+            if (resolvedUrl.isMirroredToUrl()) {
+                tryMirroredTo(
+                    resolvedUrl,
+                    qualityInt,
+                    "$mainUrl/",
+                    subtitleCallback,
+                    ::markEmit
+                )
+                continue
+            }
+
             if (resolvedUrl.contains("pixeldrain.com/api/file/", true)) {
                 markEmit(newExtractorLink("Pixeldrain", "Pixeldrain", resolvedUrl) {
                     this.referer = "https://pixeldrain.com/"
@@ -520,6 +552,247 @@ class Hidoristream : MainAPI() {
                 }
             } catch (_: Exception) {
             }
+        }
+
+        return emitted
+    }
+
+    private suspend fun tryHidoristreamEmbed(
+        url: String,
+        quality: Int,
+        sourceReferer: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val response = runCatching {
+            app.get(
+                url,
+                headers = commonHeaders + mapOf("Referer" to sourceReferer),
+                referer = sourceReferer,
+                timeout = 20000L
+            )
+        }.getOrNull() ?: return false
+
+        val pageUrl = response.url.ifBlank { url }
+        val document = response.document
+        val html = response.text.cleanEscaped()
+        val candidates = linkedSetOf<String>()
+
+        document.select(
+            "iframe[src], embed[src], video[src], video source[src], source[src], " +
+                "a[href], [data-src], [data-url], [data-href], [data-link]"
+        ).forEach { element ->
+            listOf("src", "href", "data-src", "data-url", "data-href", "data-link")
+                .map { element.attr(it) }
+                .mapNotNull { normalizeUrl(it, pageUrl) }
+                .forEach { candidates.add(it.cleanEscaped()) }
+        }
+
+        Regex("""https?://[^"'\\\s<>]+""", RegexOption.IGNORE_CASE)
+            .findAll(html)
+            .map { it.value.cleanEscaped() }
+            .forEach { candidates.add(it) }
+
+        var emitted = false
+        for (candidate in candidates) {
+            if (candidate == url || candidate == pageUrl) continue
+
+            when {
+                candidate.isMirroredToUrl() -> {
+                    if (tryMirroredTo(candidate, quality, pageUrl, subtitleCallback, callback)) {
+                        emitted = true
+                    }
+                }
+                candidate.isHidoristreamEmbedUrl() -> continue
+                candidate.isPlayableMediaUrl() -> {
+                    val type = if (candidate.substringBefore("?").contains(".m3u8", true)) {
+                        ExtractorLinkType.M3U8
+                    } else {
+                        ExtractorLinkType.VIDEO
+                    }
+                    callback(newExtractorLink("Hidoristream", name, candidate, type) {
+                        this.referer = pageUrl
+                        this.quality = quality
+                        this.headers = commonHeaders + mapOf("Referer" to pageUrl)
+                    })
+                    emitted = true
+                }
+                candidate.isMirroredHostUrl() -> {
+                    runCatching {
+                        loadExtractor(candidate, pageUrl, subtitleCallback) { link ->
+                            callback(link)
+                            emitted = true
+                        }
+                    }
+                }
+            }
+        }
+
+        return emitted
+    }
+
+    private suspend fun tryMirroredTo(
+        url: String,
+        quality: Int,
+        sourceReferer: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val visitedPages = linkedSetOf<String>()
+        val pageQueue = mutableListOf<String>()
+        val getLinkUrls = linkedSetOf<String>()
+        val hostUrls = linkedSetOf<String>()
+
+        fun addPage(candidate: String, baseUrl: String = url) {
+            val normalized = normalizeUrl(candidate, baseUrl)?.cleanEscaped() ?: return
+            if (normalized.isMirroredToUrl() &&
+                normalized.contains("/files/", true) &&
+                visitedPages.add(normalized)
+            ) {
+                pageQueue.add(normalized)
+            }
+        }
+
+        fun collectMirroredPage(
+            pageUrl: String,
+            document: org.jsoup.nodes.Document,
+            html: String
+        ) {
+            document.select(
+                "a[href], iframe[src], embed[src], form[action], " +
+                    "[data-url], [data-href], [data-link], [data-download]"
+            ).forEach { element ->
+                listOf("href", "src", "action", "data-url", "data-href", "data-link", "data-download")
+                    .map { element.attr(it) }
+                    .mapNotNull { normalizeUrl(it, pageUrl) }
+                    .map { it.cleanEscaped() }
+                    .forEach { candidate ->
+                        when {
+                            candidate.isMirroredToUrl() && candidate.contains("/getlink/", true) ->
+                                getLinkUrls.add(candidate)
+                            candidate.isMirroredToUrl() && candidate.contains("/files/", true) ->
+                                addPage(candidate, pageUrl)
+                            candidate.isMirroredHostUrl() || candidate.isPlayableMediaUrl() ->
+                                hostUrls.add(candidate)
+                        }
+                    }
+            }
+
+            Regex("""https?://(?:www\.)?mirrored\.to/getlink/[^"'\\\s<>]+""", RegexOption.IGNORE_CASE)
+                .findAll(html)
+                .map { it.value.replace("&amp;", "&").cleanEscaped() }
+                .forEach { getLinkUrls.add(it) }
+
+            Regex("""https?://[^"'\\\s<>]+""", RegexOption.IGNORE_CASE)
+                .findAll(html)
+                .map { it.value.replace("&amp;", "&").cleanEscaped() }
+                .filter { it.isMirroredHostUrl() || it.isPlayableMediaUrl() }
+                .forEach { hostUrls.add(it) }
+        }
+
+        addPage(url)
+        var pageIndex = 0
+        while (pageIndex < pageQueue.size && pageIndex < 5) {
+            val pageUrl = pageQueue[pageIndex++]
+            val response = runCatching {
+                app.get(
+                    pageUrl,
+                    headers = commonHeaders + mapOf("Referer" to sourceReferer),
+                    referer = sourceReferer,
+                    timeout = 20000L
+                )
+            }.getOrNull() ?: continue
+
+            val finalPageUrl = response.url.ifBlank { pageUrl }
+            if (finalPageUrl.isMirroredHostUrl() || finalPageUrl.isPlayableMediaUrl()) {
+                hostUrls.add(finalPageUrl)
+            }
+            collectMirroredPage(pageUrl, response.document, response.text.cleanEscaped())
+        }
+
+        // Each row's Download button points to /getlink/{file}/{host}/. Follow
+        // those redirects; some mirrors return a redirect, others render a page.
+        for (getLinkUrl in getLinkUrls) {
+            val response = runCatching {
+                app.get(
+                    getLinkUrl,
+                    headers = commonHeaders + mapOf("Referer" to url),
+                    referer = url,
+                    timeout = 20000L
+                )
+            }.getOrNull() ?: continue
+
+            val finalUrl = response.url.ifBlank { getLinkUrl }
+            if (!finalUrl.isMirroredToUrl() &&
+                finalUrl != getLinkUrl &&
+                (finalUrl.isMirroredHostUrl() || finalUrl.isPlayableMediaUrl() || finalUrl.isLikelyResolvableUrl())
+            ) {
+                hostUrls.add(finalUrl)
+            }
+            collectMirroredPage(getLinkUrl, response.document, response.text.cleanEscaped())
+        }
+
+        var emitted = false
+
+        suspend fun tryHost(hostUrl: String, referer: String): Boolean {
+            if (hostUrl.isMirroredToUrl()) return false
+
+            if (hostUrl.isPlayableMediaUrl()) {
+                val type = if (hostUrl.substringBefore("?").contains(".m3u8", true)) {
+                    ExtractorLinkType.M3U8
+                } else {
+                    ExtractorLinkType.VIDEO
+                }
+                callback(newExtractorLink("Hidoristream", name, hostUrl, type) {
+                    this.referer = referer
+                    this.quality = quality
+                    this.headers = commonHeaders + mapOf("Referer" to referer)
+                })
+                return true
+            }
+
+            var found = false
+            runCatching {
+                loadExtractor(hostUrl, referer, subtitleCallback) { link ->
+                    if (!link.url.isMirroredToUrl()) {
+                        callback(link)
+                        found = true
+                    }
+                }
+            }
+            if (found) return true
+
+            val hostResponse = runCatching {
+                app.get(
+                    hostUrl,
+                    headers = commonHeaders + mapOf("Referer" to referer),
+                    referer = referer,
+                    timeout = 20000L
+                )
+            }.getOrNull() ?: return false
+
+            val hostPageUrl = hostResponse.url.ifBlank { hostUrl }
+            collectPlayableUrls(hostResponse.document, hostResponse.text.cleanEscaped(), hostPageUrl)
+                .forEach { direct ->
+                    if (!direct.isMirroredToUrl()) {
+                        val type = if (direct.substringBefore("?").contains(".m3u8", true)) {
+                            ExtractorLinkType.M3U8
+                        } else {
+                            ExtractorLinkType.VIDEO
+                        }
+                        callback(newExtractorLink("Hidoristream", name, direct, type) {
+                            this.referer = hostPageUrl
+                            this.quality = quality
+                            this.headers = commonHeaders + mapOf("Referer" to hostPageUrl)
+                        })
+                        found = true
+                    }
+                }
+            return found
+        }
+
+        for (hostUrl in hostUrls) {
+            if (tryHost(hostUrl, url)) emitted = true
         }
 
         return emitted
@@ -1466,11 +1739,39 @@ class Hidoristream : MainAPI() {
     }
 
     private fun String.isPlayableMediaUrl(): Boolean {
-        val lower = lowercase()
-        return lower.contains(".m3u8") ||
-            lower.contains(".mp4") ||
-            lower.contains(".webm") ||
-            lower.contains("/api/file/")
+        // Check the URL path ending, not a substring: Mirrored.to names HTML
+        // pages like "episode.mp4_links", which must never reach ExoPlayer.
+        val path = substringBefore("#").substringBefore("?").lowercase()
+        return path.endsWith(".m3u8") ||
+            path.endsWith(".mp4") ||
+            path.endsWith(".webm") ||
+            path.contains("/api/file/")
+    }
+
+    private fun String.isMirroredToUrl(): Boolean {
+        val host = runCatching { URI(this).host.orEmpty().lowercase() }.getOrDefault("")
+        return host == "mirrored.to" || host.endsWith(".mirrored.to")
+    }
+
+    private fun String.isHidoristreamEmbedUrl(): Boolean {
+        val host = runCatching { URI(this).host.orEmpty().lowercase() }.getOrDefault("")
+        return host == "hidoristream.my.id" || host.endsWith(".hidoristream.my.id")
+    }
+
+    private fun String.isMirroredHostUrl(): Boolean {
+        val host = runCatching { URI(this).host.orEmpty().lowercase() }.getOrDefault("")
+        return listOf(
+            "streamtape.com", "streamtape.to",
+            "vidara.so", "vidara.to",
+            "gofile.io",
+            "strwish.com", "streamwish.to", "streamwish.com",
+            "lulustream.com",
+            "buzzheavier.com",
+            "mediafire.com",
+            "1fichier.com",
+            "megaup.net",
+            "freedl.ink", "freedlink.net", "filesdeli.com"
+        ).any { host == it || host.endsWith(".$it") }
     }
 
     private fun String.isAcefileServicePlayUrl(): Boolean {
