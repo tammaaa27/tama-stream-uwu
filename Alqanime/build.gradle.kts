@@ -2,7 +2,7 @@ android {
     namespace = "com.alqanime"
 }
 
-version = 9
+version = 10
 
 cloudstream {
     language = "id"
