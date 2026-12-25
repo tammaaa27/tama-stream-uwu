@@ -2,7 +2,7 @@ android {
     namespace = "com.hidoristream"
 }
 
-version = 1
+version = 2
 
 cloudstream {
     language = "id"
