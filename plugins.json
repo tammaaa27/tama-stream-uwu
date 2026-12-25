@@ -2,7 +2,7 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Alqanime.cs3",
         "status": 1,
-        "version": 7,
+        "version": 8,
         "name": "Alqanime",
         "internalName": "Alqanime",
         "authors": [
@@ -10,7 +10,7 @@
             "Miku"
         ],
         "description": "Alqanime \u2014 Streaming Anime, Donghua Subtitle Indonesia",
-        "fileSize": 92646,
+        "fileSize": 94125,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -20,7 +20,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=alqanime.net&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-8ab168c6226b9c48b667202ea3a1d19d838854eda4b906214da19c6352bc703f"
+        "fileHash": "sha256-1f93a2cad6f332916b1fee9de5ca0f3e681448d4f73808ed9d61a4c376807547"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
