@@ -89,14 +89,14 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/MovieBox.cs3",
         "status": 3,
-        "version": 6,
+        "version": 7,
         "name": "MovieBox",
         "internalName": "MovieBox",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 38951,
+        "fileSize": 38764,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -106,7 +106,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://moviebox01.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-8e052b6fb9866aa2172a863455b977029efc6007615689e43036c401ddef9891"
+        "fileHash": "sha256-573235f8da55043237f7457a0f5790acb1907f3ac3d238ddec386c2c9f50deb4"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/NontonAnimeID.cs3",
