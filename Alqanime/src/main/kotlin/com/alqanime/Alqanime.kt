@@ -54,46 +54,78 @@ class Alqanime : MainAPI() {
     private val cloudflareInterceptor = CloudflareKiller()
 
     override val mainPage = mainPageOf(
-        "$mainUrl/page/%d/" to "Latest Releases",
-        "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
-        "$mainUrl/advanced-search/page/%d/?status=completed&order=update" to "Complete",
-        "$mainUrl/advanced-search/page/%d/?type[]=movie&order=update" to "Movie",
-        "$mainUrl/tag/donghua/page/%d/" to "Donghua"
+        "$mainUrl/" to "Latest Releases",
+        "$mainUrl/advanced-search/?status=ongoing&order=update" to "Ongoing",
+        "$mainUrl/advanced-search/?status=completed&order=update" to "Complete",
+        "$mainUrl/advanced-search/?type[]=movie&order=update" to "Movie",
+        "$mainUrl/tag/donghua/" to "Donghua"
     )
 
-    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val home = runCatching {
-            val document = app.get(
-                request.data.format(page),
-                headers = commonHeaders,
-                referer = mainUrl,
-                timeout = 15000L,
-                interceptor = cloudflareInterceptor
-            ).document
-            parseAnimeCards(document)
-        }.getOrDefault(emptyList())
+    // Alqanime uses the root route for page 1. WordPress only adds /page/N/ for later pages.
+    private fun getPageUrl(baseUrl: String, page: Int): String {
+        if (page <= 1) return baseUrl
+        val parts = baseUrl.split("?", limit = 2)
+        val path = parts[0].trimEnd('/') + "/page/$page/"
+        return path + if (parts.size > 1) "?${parts[1]}" else ""
+    }
 
-        return newHomePageResponse(request.name, home)
+    private suspend fun getDocument(url: String): org.jsoup.nodes.Document {
+        val response = app.get(
+            url,
+            headers = commonHeaders,
+            referer = mainUrl,
+            timeout = 20000L,
+            interceptor = cloudflareInterceptor
+        )
+        val document = response.document
+        val pageText = document.text().lowercase()
+        if (
+            pageText.contains("just a moment") ||
+            pageText.contains("verify you are human") ||
+            pageText.contains("checking your browser") ||
+            (pageText.contains("enable javascript") && pageText.contains("cloudflare"))
+        ) {
+            throw IllegalStateException("Alqanime returned a Cloudflare verification page instead of its catalog.")
+        }
+        return document
+    }
+
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        val url = getPageUrl(request.data, page)
+        val document = getDocument(url)
+        return newHomePageResponse(request.name, parseAnimeCards(document))
     }
 
     private fun parseAnimeCards(document: org.jsoup.nodes.Document): List<AnimeSearchResponse> {
-        val selectors = "div.listupd article.bs, div.listupd .bsx, div.listupd .bs, article.bs, .bsx"
+        val selectors = ".listupd article.bs, .listupd article, .listupd .bsx, .listupd .bs, article.bs, .bsx, .bs"
         val cards = document.select(selectors)
             .mapNotNull { it.toSearchResult() }
             .distinctBy { it.url }
 
         if (cards.isNotEmpty()) return cards
 
-        // Fallback for theme layouts that no longer wrap entries in the old .bs/.bsx card.
-        return document.select("a[href]:has(img)").mapNotNull { anchor ->
+        // Some theme variations put the title and poster in separate links inside the listing.
+        val scopedAnchors = document.select(".listupd a[href], .search-results a[href], article a[href]")
+        val anchors = if (scopedAnchors.isNotEmpty()) scopedAnchors else document.select("a[href]:has(img)")
+
+        return anchors.mapNotNull { anchor ->
             val href = fixUrlNull(anchor.attr("href")) ?: return@mapNotNull null
-            val image = anchor.selectFirst("img") ?: return@mapNotNull null
+            if (!href.startsWith(mainUrl, ignoreCase = true)) return@mapNotNull null
+            if (href.contains("?s=", ignoreCase = true) || href == "$mainUrl/") return@mapNotNull null
+
+            val image = anchor.selectFirst("img")
+                ?: anchor.parent()?.selectFirst("img")
             val title = sequenceOf(
-                image.attr("alt"),
+                anchor.selectFirst(".ntitle, .tt, .ttx, .title")?.text(),
+                image?.attr("alt"),
                 anchor.attr("title"),
-                anchor.text()
-            ).map { it.trim() }.firstOrNull { it.isNotBlank() } ?: return@mapNotNull null
-            val imageUrl = image.imageUrl()
+                anchor.text(),
+                anchor.parent()?.text()
+            ).map { it?.trim().orEmpty() }
+                .firstOrNull { it.isNotBlank() && it.length > 1 }
+                ?: return@mapNotNull null
+
+            val imageUrl = image?.imageUrl()
             newAnimeSearchResponse(title, href, TvType.Anime) {
                 this.posterUrl = imageUrl
                 addDubStatus("Sub Indo")
@@ -127,20 +159,12 @@ class Alqanime : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
-        val document = app.get(
-            "$mainUrl/?s=$encodedQuery",
-            headers = commonHeaders,
-            interceptor = cloudflareInterceptor
-        ).document
+        val document = getDocument("$mainUrl/?s=$encodedQuery")
         return parseAnimeCards(document)
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val document = app.get(
-            url,
-            headers = commonHeaders,
-            interceptor = cloudflareInterceptor
-        ).document
+        val document = getDocument(url)
 
         val rawTitle = document.selectFirst("h1.entry-title")?.text()?.trim() ?: return null
         val title = rawTitle
