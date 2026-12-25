@@ -3,6 +3,7 @@ package com.alqanime
 import android.util.Base64
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.LoadResponse.Companion.addActors
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.cloudstream3.LoadResponse.Companion.addAniListId
@@ -49,6 +50,9 @@ class Alqanime : MainAPI() {
         "Referer" to mainUrl
     )
 
+    // Keep one instance so Cloudflare clearance cookies are reused between requests.
+    private val cloudflareInterceptor = CloudflareKiller()
+
     override val mainPage = mainPageOf(
         "$mainUrl/page/%d/" to "Latest Releases",
         "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
@@ -63,26 +67,57 @@ class Alqanime : MainAPI() {
                 request.data.format(page),
                 headers = commonHeaders,
                 referer = mainUrl,
-                timeout = 15000L
+                timeout = 15000L,
+                interceptor = cloudflareInterceptor
             ).document
-            document.select("div.listupd:not(.popularslider) article.bs")
-                .mapNotNull { it.toSearchResult() }
+            parseAnimeCards(document)
         }.getOrDefault(emptyList())
 
         return newHomePageResponse(request.name, home)
     }
 
-    private fun Element.toSearchResult(): AnimeSearchResponse? {
-        val href = fixUrlNull(selectFirst("a")?.attr("href")) ?: return null
-        val title = selectFirst(".ntitle")?.text()?.trim() ?: return null
-        val posterUrl = fixUrlNull(selectFirst("img")?.attr("src"))
-        val typeText = selectFirst(".typez")?.text()?.trim() ?: ""
-        val epNum = selectFirst("a")?.attr("title")
-            ?.let {
-                Regex("Episode\\s*\\((\\d+)\\)", RegexOption.IGNORE_CASE)
-                    .find(it)?.groupValues?.getOrNull(1)?.toIntOrNull()
+    private fun parseAnimeCards(document: org.jsoup.nodes.Document): List<AnimeSearchResponse> {
+        val selectors = "div.listupd article.bs, div.listupd .bsx, div.listupd .bs, article.bs, .bsx"
+        val cards = document.select(selectors)
+            .mapNotNull { it.toSearchResult() }
+            .distinctBy { it.url }
+
+        if (cards.isNotEmpty()) return cards
+
+        // Fallback for theme layouts that no longer wrap entries in the old .bs/.bsx card.
+        return document.select("a[href]:has(img)").mapNotNull { anchor ->
+            val href = fixUrlNull(anchor.attr("href")) ?: return@mapNotNull null
+            val image = anchor.selectFirst("img") ?: return@mapNotNull null
+            val title = sequenceOf(
+                image.attr("alt"),
+                anchor.attr("title"),
+                anchor.text()
+            ).map { it.trim() }.firstOrNull { it.isNotBlank() } ?: return@mapNotNull null
+            val imageUrl = image.imageUrl()
+            newAnimeSearchResponse(title, href, TvType.Anime) {
+                this.posterUrl = imageUrl
+                addDubStatus("Sub Indo")
             }
-        val rating = selectFirst("div.numscore")?.text()?.trim()
+        }.distinctBy { it.url }
+    }
+
+    private fun Element.toSearchResult(): AnimeSearchResponse? {
+        val anchor = if (tagName() == "a") this else selectFirst("a[href]") ?: return null
+        val href = fixUrlNull(anchor.attr("href")) ?: return null
+        val image = selectFirst("img") ?: anchor.selectFirst("img")
+        val title = selectFirst(".ntitle, .tt, .ttx, .title")?.text()?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: image?.attr("alt")?.trim()?.takeIf { it.isNotBlank() }
+            ?: anchor.attr("title").trim().takeIf { it.isNotBlank() }
+            ?: anchor.text().trim().takeIf { it.isNotBlank() }
+            ?: return null
+        val posterUrl = image?.imageUrl()
+        val typeText = selectFirst(".typez, .type, .typename")?.text()?.trim().orEmpty()
+        val cardText = text()
+        val epNum = Regex("(?:Episode|Eps?)\\s*\\(?0*(\\d+)\\)?", RegexOption.IGNORE_CASE)
+            .find(anchor.attr("title") + " " + cardText)
+            ?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val rating = selectFirst("div.numscore, .numscore, .rating")?.text()?.trim()
         return newAnimeSearchResponse(title, href, getType(typeText)) {
             this.posterUrl = posterUrl
             addDubStatus("Sub Indo", epNum)
@@ -91,12 +126,21 @@ class Alqanime : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val document = app.get("$mainUrl/?s=$query", headers = commonHeaders).document
-        return document.select("article.bs").mapNotNull { it.toSearchResult() }
+        val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
+        val document = app.get(
+            "$mainUrl/?s=$encodedQuery",
+            headers = commonHeaders,
+            interceptor = cloudflareInterceptor
+        ).document
+        return parseAnimeCards(document)
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val document = app.get(url, headers = commonHeaders).document
+        val document = app.get(
+            url,
+            headers = commonHeaders,
+            interceptor = cloudflareInterceptor
+        ).document
 
         val rawTitle = document.selectFirst("h1.entry-title")?.text()?.trim() ?: return null
         val title = rawTitle
