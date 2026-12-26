@@ -9,7 +9,7 @@ import com.lagradost.nicehttp.JsonAsString
 import java.security.MessageDigest
 
 class MovieBox : MainAPI() {
-    override var mainUrl = "https://themoviebox.org"
+    override var mainUrl = "https://moviebox01.com"
     private val apiBase = "https://h5-api.aoneroom.com"
 
     override var name = "MovieBox"
@@ -31,16 +31,12 @@ class MovieBox : MainAPI() {
         "filter:5|China|Drama|Latest|All|2" to "Drachin Terbaru",
         "filter:5|Indonesia|Drama|Latest|All|2" to "Series Indonesia Terbaru",
         "filter:5|United States|Drama|Latest|All|1,2" to "Western Terbaru",
-        "filter:5|All|Anime|Latest|All|1,2" to "Anime Terbaru",
         "filter:2|All|All|Hottest|now|1" to "Film Populer Tahun Ini",
         "filter:2|Indonesia|All|Hottest|All|1" to "Film Indonesia",
         "rank:4380734070238626200" to "K-Drama: New Release",
         "rank:5283462032510044280" to "Trending Drama Indonesia",
         "rank:6528093688173053896" to "Trending Film Indonesia",
-        "rank:1164329479448281992" to "Thai Drama",
         "rank:4133256925603588432" to "Japanese Drama",
-        "rank:8617025562613270856" to "Animeverse",
-        "rank:5549742004948601072" to "Dubbing Indonesia",
         "rank:5848753831881965888" to "Horor Indonesia",
     )
 
@@ -79,7 +75,7 @@ class MovieBox : MainAPI() {
             "X-Request-Lang" to "en",
             "X-Client-Token" to clientTimeToken()
         )
-        val resp = app.get("$apiBase/wefeed-h5api-bff/home?host=themoviebox.org", headers = headers, referer = "$mainUrl/")
+        val resp = app.get("$apiBase/wefeed-h5api-bff/home?host=moviebox01.com", headers = headers, referer = "$mainUrl/")
         val xUser = resp.headers["x-user"] ?: ""
         val token = tryParseJson<Map<String, Any?>>(xUser)?.get("token")?.toString()
         if (!token.isNullOrBlank()) {
