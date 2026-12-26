@@ -108,3 +108,6 @@ See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for source revisions, attri
 **Thank you for using Tama Stream UwU! 💜**
 
 </div>
+
+
+<!-- Alqanime provider added; see THIRD_PARTY_NOTICES.md for upstream attribution. -->
