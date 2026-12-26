@@ -2,28 +2,28 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
         "status": 3,
-        "version": 12,
+        "version": 13,
         "name": "Idlix",
         "internalName": "Idlix",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 67477,
+        "fileSize": 67476,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
             "Movie",
             "TvSeries"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://z4.idlixku.com&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://z3.idlixku.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-d7f48ff449fb39c7ea6a30120e2262ea12ad0ccfcbb28320ea3153d18f5c71a3"
+        "fileHash": "sha256-1104e36780d7338436ab742bb6cba64f40edaa1401547fd2b4afc2c1f4cb6eaf"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
         "status": 3,
-        "version": 5,
+        "version": 6,
         "name": "Kuronime",
         "internalName": "Kuronime",
         "authors": [
@@ -40,40 +40,40 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuronime.sbs&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-c043d682f5914c66e5cf4289cb4761418b31b0f596327df14eb5c90414dcaa9b"
+        "fileHash": "sha256-c607a7afa2e7307e3fdf170d70c2464fae5fb3b9667ec4db3166003559e319d9"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/LK21.cs3",
         "status": 3,
-        "version": 9,
+        "version": 10,
         "name": "LK21",
         "internalName": "LK21",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 37408,
+        "fileSize": 37411,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
             "TvSeries",
             "Movie"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://tv13.lk21official.cc&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://tv9.nontondrama.my&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-53a2a9fb35d095e9d7e2bd57842018fe074cb2952ed7f0fbb6398fe8d85abce0"
+        "fileHash": "sha256-ca9ca6d90945f2b7903697cf21656ea81c1a74a40ed888b5b82abafc6e97e835"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/MovieBox.cs3",
         "status": 3,
-        "version": 7,
+        "version": 8,
         "name": "MovieBox",
         "internalName": "MovieBox",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 38764,
+        "fileSize": 38940,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -81,21 +81,21 @@
             "Movie",
             "TvSeries"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://moviebox01.com&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://themoviebox.org&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-573235f8da55043237f7457a0f5790acb1907f3ac3d238ddec386c2c9f50deb4"
+        "fileHash": "sha256-28ad95a738fa2ffe8fc9610913bdbb7f300c10eb57285f8e802719bab4b5e015"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Otakudesu.cs3",
         "status": 3,
-        "version": 3,
+        "version": 4,
         "name": "Otakudesu",
         "internalName": "Otakudesu",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 37409,
+        "fileSize": 37406,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -103,14 +103,14 @@
             "OVA",
             "Anime"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.show&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.blog&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-cb563efe54a3df2e88d9a7eb7fbc720dcd9807d480ba9f7805bd9f4123b6d4da"
+        "fileHash": "sha256-a2970b46bc5ef82cbfa8f65e50e1efc100c5d13dc2e8524fe4632adb40877041"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
         "status": 1,
-        "version": 5,
+        "version": 6,
         "name": "Sokuja",
         "internalName": "Sokuja",
         "authors": [
@@ -127,6 +127,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://x6.sokuja.uk&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-8f4e99516d3be73853367401beef31bffdd359320d3ab2aad28bf41cefc7ac0d"
+        "fileHash": "sha256-758e6cb2dedc89ec05dfc520870f1a565323ec4c85b5d2fc7a8c3a1600b78aca"
     }
 ]
