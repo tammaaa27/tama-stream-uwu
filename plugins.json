@@ -1,28 +1,5 @@
 [
     {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Hidoristream.cs3",
-        "status": 1,
-        "version": 2,
-        "name": "Hidoristream",
-        "internalName": "Hidoristream",
-        "authors": [
-            "Tama Kun",
-            "Miku"
-        ],
-        "description": "Hidoristream \u2014 Anime Subtitle Indonesia",
-        "fileSize": 109113,
-        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
-        "language": "id",
-        "tvTypes": [
-            "AnimeMovie",
-            "OVA",
-            "Anime"
-        ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=v10.hidoristream.online&sz=%size%",
-        "apiVersion": 1,
-        "fileHash": "sha256-41000b6b716bb1a2763b9688536c99bb636bb8cf9bdfb5620170574f369e4922"
-    },
-    {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
         "status": 3,
         "version": 12,
@@ -107,29 +84,6 @@
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://moviebox01.com&sz=%size%",
         "apiVersion": 1,
         "fileHash": "sha256-573235f8da55043237f7457a0f5790acb1907f3ac3d238ddec386c2c9f50deb4"
-    },
-    {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/NontonAnimeID.cs3",
-        "status": 3,
-        "version": 8,
-        "name": "NontonAnimeID",
-        "internalName": "NontonAnimeID",
-        "authors": [
-            "Tama Kun",
-            "Miku"
-        ],
-        "description": "NontonAnimeID \u2014 Streaming Anime Subtitle Indonesia",
-        "fileSize": 53108,
-        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
-        "language": "id",
-        "tvTypes": [
-            "AnimeMovie",
-            "Anime",
-            "OVA"
-        ],
-        "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://s13.nontonanimeid.boats&size=%size%",
-        "apiVersion": 1,
-        "fileHash": "sha256-bf584d35f478fe972bf94835e093e2e9954229b2de4df4dd62f4c799a934648b"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Otakudesu.cs3",
