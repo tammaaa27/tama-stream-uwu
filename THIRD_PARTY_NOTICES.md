@@ -14,3 +14,12 @@ This repository includes adapted CloudStream provider code from the following pr
 ## Project scope
 
 Tama Stream UwU is an independent fork/collection. It is not affiliated with the operators of the source websites or the upstream extension projects. No video or media files are hosted in this repository.
+
+
+## AnimeX — Alqanime provider
+
+- Upstream: https://github.com/HatsuneMikuUwU/AnimeX
+- Source module: `AlqanimeProvider`
+- Included files: `Alqanime.kt`, `AlqanimePlugin.kt`, and `AnimeMetadata.kt`
+- License: GPL-3.0-or-later, as stated by the upstream repository README.
+- The provider is integrated as the `Alqanime` module without modifying the existing providers.
