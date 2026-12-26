@@ -17,14 +17,12 @@
 
 | No. | Extension | Region | Content Type |
 | :--- | :--- | :--- | :--- |
-| 1 | **Hidoristream** | 🇮🇩 ID | 🌸 Anime |
-| 2 | **Kuronime** | 🇮🇩 ID | 🌸 Anime |
-| 3 | **Otakudesu** | 🇮🇩 ID | 🌸 Anime |
-| 4 | **Sokuja** | 🇮🇩 ID | 🌸 Anime |
-| 5 | **NontonAnimeID** | 🇮🇩 ID | 🌸 Anime |
-| 6 | **LK21** | 🇮🇩 ID | 🎬 Movies & Series |
-| 7 | **MovieBox** | 🌏 International | 🎬 Movies & Series |
-| 8 | **Idlix** | 🇮🇩 ID | 🎬 Movies & Series |
+| 1 | **Kuronime** | 🇮🇩 ID | 🌸 Anime |
+| 2 | **Otakudesu** | 🇮🇩 ID | 🌸 Anime |
+| 3 | **Sokuja** | 🇮🇩 ID | 🌸 Anime |
+| 4 | **LK21** | 🇮🇩 ID | 🎬 Movies & Series |
+| 5 | **MovieBox** | 🌏 International | 🎬 Movies & Series |
+| 6 | **Idlix** | 🇮🇩 ID | 🎬 Movies & Series |
 
 > [!NOTE]
 > Extension availability and playback depend on the source websites, their domains, and third-party video hosts. Website changes may temporarily break a provider.
@@ -84,7 +82,6 @@ GitHub Actions builds the `.cs3` extension packages and publishes them, together
 
 This repository contains code from multiple upstream projects with different licenses. The applicable license depends on the origin of each extension.
 
-- **AnimeX-derived extensions:** GNU General Public License v3 or later.
 - **Nonton Indo-derived extensions:** MIT License.
 
 Please read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included license files before redistributing or modifying the extensions. Do not assume that one license applies to every module.
@@ -95,7 +92,6 @@ Please read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included li
 
 Tama Stream UwU is made possible by the work of the original extension authors and open-source projects:
 
-- 🩵 **[HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX)** — source of the **Alqanime** and **NontonAnimeID** provider implementations.
 - ✨ **[ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)** — source of the **Kuronime, Otakudesu, Sokuja, Idlix, LK21,** and **MovieBox** provider implementations.
 - ☁️ **[CloudStream](https://github.com/recloudstream/cloudstream)** — the open-source streaming application and extension platform.
 
