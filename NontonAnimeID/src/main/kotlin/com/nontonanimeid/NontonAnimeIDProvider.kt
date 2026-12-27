@@ -47,11 +47,15 @@ class NontonAnimeIDProvider : MainAPI() {
     }
 
     override val mainPage = mainPageOf(
-        "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=Currently+Airing&type=" to "Ongoing Anime",
-        "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=Finished+Airing&type=" to "Complete Anime",
-        "$mainUrl/anime/?mode=&sort=series_popularity&status=&type=" to "Most Popular",
-        "$mainUrl/anime/?mode=&sort=series_skor&status=&type=" to "Top Rating",
+        "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=&type=" to "Series Terbaru",
         "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=&type=Movie" to "Movie",
+        "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=&type=TV" to "TV",
+        "$mainUrl/popular-series/" to "Popular Series",
+        "$mainUrl/anime/" to "Semua Anime",
+        "$mainUrl/genres/romance/" to "Genre Populer: Romance",
+        "$mainUrl/genres/action/" to "Genre Populer: Action",
+        "$mainUrl/genres/comedy/" to "Genre Populer: Comedy",
+        "$mainUrl/genres/fantasy/" to "Genre Populer: Fantasy",
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -70,9 +74,22 @@ class NontonAnimeIDProvider : MainAPI() {
         val home = document.select("a[href]").mapNotNull { anchor ->
             val href = anchor.attr("abs:href")
             val path = runCatching { URI(href).path.orEmpty() }.getOrDefault("")
-            if (!path.startsWith("/anime/") || path.startsWith("/anime/page/") ||
-                path.endsWith("/genre/") || path.endsWith("/season/") ||
-                path.trimEnd('/').split("/").size < 3
+            val cleanPath = path.trim('/').lowercase()
+            val segments = cleanPath.split("/").filter { it.isNotBlank() }
+            val blockedRoutes = setOf(
+                "anime", "genres", "genre", "studios", "studio", "seasons", "season",
+                "popular-series", "search", "page", "category", "tag", "author",
+                "wp-admin", "wp-content", "feed"
+            )
+            // Anime detail pages on the current site live at the domain root, not under /anime/.
+            // Exclude archive/filter routes and individual episode pages.
+            if (segments.isEmpty() ||
+                segments.first() in blockedRoutes ||
+                segments.first().startsWith("page") ||
+                path.contains("-episode-", ignoreCase = true) ||
+                path.contains("/episode/", ignoreCase = true) ||
+                path.contains("/genre/", ignoreCase = true) ||
+                path.contains("/season/", ignoreCase = true)
             ) return@mapNotNull null
 
             val card = anchor.closest(
