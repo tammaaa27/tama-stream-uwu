@@ -24,6 +24,7 @@
 | 5 | **MovieBox** | 🌏 International | 🎬 Movies & Series |
 | 6 | **Idlix** | 🇮🇩 ID | 🎬 Movies & Series |
 | 7 | **Alqanime** | 🇮🇩 ID | 🌸 Anime & 🐉 Donghua |
+| 8 | **NontonAnimeID** | 🇮🇩 ID | 🌸 Anime |
 
 > [!NOTE]
 > Extension availability and playback depend on the source websites, their domains, and third-party video hosts. Website changes may temporarily break a provider.
@@ -84,6 +85,7 @@ GitHub Actions builds the `.cs3` extension packages and publishes them, together
 This repository contains code from multiple upstream projects with different licenses. The applicable license depends on the origin of each extension.
 
 - **Nonton Indo-derived extensions:** MIT License.
+- **AnimeX-derived extensions (Alqanime and NontonAnimeID):** GPL-3.0-or-later.
 
 Please read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included license files before redistributing or modifying the extensions. Do not assume that one license applies to every module.
 
@@ -94,7 +96,7 @@ Please read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included li
 Tama Stream UwU is made possible by the work of the original extension authors and open-source projects:
 
 - ✨ **[ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)** — source of the **Kuronime, Otakudesu, Sokuja, Idlix, LK21,** and **MovieBox** provider implementations.
-- 🩵 **[HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX)** — source of the **Alqanime** provider implementation (GPL-3.0-or-later).
+- 🩵 **[HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX)** — source of the **Alqanime** and **NontonAnimeID** provider implementations (GPL-3.0-or-later).
 - ☁️ **[CloudStream](https://github.com/recloudstream/cloudstream)** — the open-source streaming application and extension platform.
 
 Provider adaptations, domain updates, and repository maintenance are maintained in [Tama Stream UwU](https://github.com/tammaaa27/tama-stream-uwu).
