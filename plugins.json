@@ -152,6 +152,28 @@
         "fileHash": "sha256-a2970b46bc5ef82cbfa8f65e50e1efc100c5d13dc2e8524fe4632adb40877041"
     },
     {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/SankanimeID.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "SankanimeID",
+        "internalName": "SankanimeID",
+        "authors": [
+            "Tama Kun"
+        ],
+        "description": "Sankanime ID \u2014 Anime Subtitle Indonesia",
+        "fileSize": 16891,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "AnimeMovie",
+            "OVA"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=sankanime.web.id&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-ffc86de022ce534f08031ea926570c0d0fc0c36c02bd76f8614d0525876e8964"
+    },
+    {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
         "status": 1,
         "version": 6,
