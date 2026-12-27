@@ -51,11 +51,7 @@ class NontonAnimeIDProvider : MainAPI() {
         "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=&type=Movie" to "Movie",
         "$mainUrl/anime/?mode=&sort=series_tahun_newest&status=&type=TV" to "TV",
         "$mainUrl/popular-series/" to "Popular Series",
-        "$mainUrl/anime/" to "Semua Anime",
-        "$mainUrl/genres/romance/" to "Genre Populer: Romance",
-        "$mainUrl/genres/action/" to "Genre Populer: Action",
-        "$mainUrl/genres/comedy/" to "Genre Populer: Comedy",
-        "$mainUrl/genres/fantasy/" to "Genre Populer: Fantasy",
+        "$mainUrl/anime/" to "Semua",
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
@@ -147,13 +143,11 @@ class NontonAnimeIDProvider : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val fixUrl = if (url.contains("/anime/")) {
-            url
-        } else {
-            app.get(url).document.selectFirst("div.nvs.nvsc a")?.attr("href")
-        }
-
-        val req = app.get(fixUrl ?: return null)
+        // Current NontonAnimeID anime detail pages use root-level slugs.
+        // Treat the supplied catalog URL as the detail page directly; the legacy
+        // nvs/nvsc indirection is not used by the redesigned site.
+        val fixUrl = url
+        val req = app.get(fixUrl)
         mainUrl = getBaseUrl(req.url)
         val document = req.document
 
