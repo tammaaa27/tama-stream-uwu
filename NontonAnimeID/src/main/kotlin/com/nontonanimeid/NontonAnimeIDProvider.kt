@@ -65,26 +65,52 @@ class NontonAnimeIDProvider : MainAPI() {
         mainUrl = getBaseUrl(req.url)
         val document = req.document
         
-        val home = document.select("article.animeseries, .animeseries, a.as-anime-card").mapNotNull {
-            it.toSearchResult()
+        // The current archive uses a redesigned card layout; older .animeseries selectors
+        // still match the legacy theme but return nothing on the live site.
+        val home = document.select("a[href]").mapNotNull { anchor ->
+            val href = anchor.attr("abs:href")
+            val path = runCatching { URI(href).path.orEmpty() }.getOrDefault("")
+            if (!path.startsWith("/anime/") || path.startsWith("/anime/page/") ||
+                path.endsWith("/genre/") || path.endsWith("/season/") ||
+                path.trimEnd('/').split("/").size < 3
+            ) return@mapNotNull null
+
+            val card = anchor.closest(
+                "article, .anime-card, .anime-item, .bs, .bsx, .item, li, .grid-item"
+            ) ?: anchor
+            card.toSearchResult(anchor)
+        }.distinctBy { it.url }
+
+        val hasNext = document.selectFirst(
+            "a.next, .pagination a.next, a[rel=next], .nav-links a.next"
+        ) != null || document.select("a[href*='/anime/page/']").any {
+            it.text().contains("Berikut", true) || it.attr("class").contains("next", true)
         }
-        
-        val hasNext = home.isNotEmpty()
-        
+
         return newHomePageResponse(request.name, home, hasNext = hasNext)
     }
 
-    private fun Element.toSearchResult(): AnimeSearchResponse? {
-        val a = if (this.tagName() == "a") this else this.selectFirst("a") ?: return null
-        val href = fixUrlNull(a.attr("href")) ?: return null
-        
-        val title = this.selectFirst("h3.title span, .title span, .as-anime-title, h2")?.text()?.trim()
-            ?: this.selectFirst("img")?.attr("alt")?.trim()
-            ?: a.attr("title").trim()
-            
-        if (title.isBlank()) return null
-            
-        val posterUrl = fixUrlNull(this.selectFirst("img")?.getImageAttr())
+    private fun Element.toSearchResult(anchor: Element? = null): AnimeSearchResponse? {
+        val a = anchor ?: if (this.tagName() == "a") this else this.selectFirst("a[href]") ?: return null
+        val href = fixUrlNull(a.attr("abs:href").ifBlank { a.attr("href") }) ?: return null
+        val card = a.closest(
+            "article, .anime-card, .anime-item, .bs, .bsx, .item, li, .grid-item"
+        ) ?: this
+
+        val image = a.selectFirst("img") ?: card.selectFirst("img")
+        val title = sequenceOf(
+            a.attr("title").trim(),
+            a.attr("aria-label").trim(),
+            a.selectFirst("h2, h3, h4, .title, .anime-title, .entry-title")?.text()?.trim().orEmpty(),
+            card.selectFirst("h2, h3, h4, .title, .anime-title, .entry-title")?.text()?.trim().orEmpty(),
+            image?.attr("alt")?.trim().orEmpty(),
+            image?.attr("title")?.trim().orEmpty(),
+            a.text().trim(),
+            card.text().trim().takeIf { it.length < 180 }.orEmpty()
+        ).firstOrNull { it.isNotBlank() } ?: return null
+
+        if (title.equals("Next", true) || title.equals("Berikutnya", true)) return null
+        val posterUrl = image?.getImageAttr()?.let { fixUrlNull(it) }
 
         return newAnimeSearchResponse(title, href, TvType.Anime) {
             this.posterUrl = posterUrl
@@ -408,7 +434,9 @@ class NontonAnimeIDProvider : MainAPI() {
         return when {
             this.hasAttr("data-src") -> this.attr("abs:data-src")
             this.hasAttr("data-lazy-src") -> this.attr("abs:data-lazy-src")
-            this.hasAttr("srcset") -> this.attr("abs:srcset").substringBefore(" ")
+            this.hasAttr("data-original") -> this.attr("abs:data-original")
+            this.hasAttr("data-srcset") -> this.attr("abs:data-srcset").substringBefore(",").substringBefore(" ")
+            this.hasAttr("srcset") -> this.attr("abs:srcset").substringBefore(",").substringBefore(" ")
             else -> this.attr("abs:src")
         }
     }
