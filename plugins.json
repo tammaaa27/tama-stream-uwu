@@ -117,7 +117,7 @@
             "Miku"
         ],
         "description": "NontonAnimeID \u2014 Streaming Anime Subtitle Indonesia",
-        "fileSize": 54867,
+        "fileSize": 55478,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -127,7 +127,7 @@
         ],
         "iconUrl": "https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://s13.nontonanimeid.boats&size=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-ad464e67305933a37c5fc4a15ae06a9eb78d0de43c273d466a15df9daf9c2102"
+        "fileHash": "sha256-4b425ddfbda9d5e15c5985c2751de985afcc3e5678564c1fa423d5638321078e"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Otakudesu.cs3",
