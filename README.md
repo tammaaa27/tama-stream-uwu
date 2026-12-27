@@ -25,6 +25,7 @@
 | 6 | **Idlix** | 🇮🇩 ID | 🎬 Movies & Series |
 | 7 | **Alqanime** | 🇮🇩 ID | 🌸 Anime & 🐉 Donghua |
 | 8 | **NontonAnimeID** | 🇮🇩 ID | 🌸 Anime |
+| 9 | **Sankanime ID** | 🇮🇩 ID | 🌸 Anime |
 
 > [!NOTE]
 > Extension availability and playback depend on the source websites, their domains, and third-party video hosts. Website changes may temporarily break a provider.
