@@ -24,12 +24,3 @@ Tama Stream UwU is an independent fork/collection. It is not affiliated with the
 - License: GPL-3.0-or-later, as stated by the upstream repository README.
 - The provider is integrated as the `Alqanime` module without modifying the existing providers.
 
-
-## AnimeX — NontonAnimeID provider
-
-- Upstream: https://github.com/HatsuneMikuUwU/AnimeX
-- Source module: `NontonAnimeIDProvider`
-- Included files: `NontonAnimeIDProvider.kt`, `NontonAnimeIDProviderPlugin.kt`, `AnimeMetadata.kt`, and `Extractors.kt`
-- Source revision: upstream `master` as retrieved on 2026-12-27.
-- License: GPL-3.0-or-later, as stated by the upstream repository README.
-- The provider's base URL is configured for `https://s13.nontonanimeid.boats`.
