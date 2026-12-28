@@ -176,6 +176,7 @@ class Alqanime : MainAPI() {
                 }
             }
 
+            var addedFromFolder = false
             if (pixeldrainFolderIds.isNotEmpty()) {
                 val epMap = mutableMapOf<Int, MutableList<EpisodeLink>>()
                 val epThumbs = mutableMapOf<Int, String>()
@@ -205,16 +206,19 @@ class Alqanime : MainAPI() {
                     }
                 }
 
-                for ((episodeNumber, links) in epMap.toSortedMap()) {
-                    episodes.add(newEpisode(links.toEpisodeJson()) {
-                        this.name = "Episode $episodeNumber"
-                        this.episode = episodeNumber
-                        this.posterUrl = epThumbs[episodeNumber] ?: coverBg ?: poster
-                    })
+                if (epMap.isNotEmpty()) {
+                    addedFromFolder = true
+                    for ((episodeNumber, links) in epMap.toSortedMap()) {
+                        episodes.add(newEpisode(links.toEpisodeJson()) {
+                            this.name = "Episode $episodeNumber"
+                            this.episode = episodeNumber
+                            this.posterUrl = epThumbs[episodeNumber] ?: coverBg ?: poster
+                        })
+                    }
                 }
             }
 
-            if (pixeldrainFolderIds.isEmpty()) {
+            if (!addedFromFolder) {
                 val linkList = mutableListOf<EpisodeLink>()
                 for (tr in contentDiv.select("tr")) {
                     val quality = tr.selectFirst("div.res")?.text()?.trim() ?: continue
@@ -358,7 +362,17 @@ class Alqanime : MainAPI() {
             if (resolvedUrl.isArchiveDownloadUrl()) continue
 
             if (resolvedUrl.contains("pixeldrain.com/api/file/", true)) {
-                markEmit(newExtractorLink("Pixeldrain", "Pixeldrain", resolvedUrl) {
+                markEmit(newExtractorLink("PixelDrain", "PixelDrain", resolvedUrl) {
+                    this.referer = "https://pixeldrain.com/"
+                    this.quality = qualityInt
+                })
+                continue
+            }
+
+            val pixeldrainId = Regex("""pixeldrain\.com/u/([A-Za-z0-9]+)""", RegexOption.IGNORE_CASE)
+                .find(resolvedUrl)?.groupValues?.getOrNull(1)
+            if (pixeldrainId != null) {
+                markEmit(newExtractorLink("PixelDrain", "PixelDrain", "https://pixeldrain.com/api/file/$pixeldrainId") {
                     this.referer = "https://pixeldrain.com/"
                     this.quality = qualityInt
                 })
@@ -436,14 +450,16 @@ class Alqanime : MainAPI() {
             .map { it.value.cleanEscaped() }
             .forEach { candidates.add(it) }
 
-        Regex("""(?i)(?:href|url)\s*[:=]\s*["']([^"'] *download[^"']*mediafire[^"']*)["']""")
+        Regex("""(?i)(?:href|url)\s*[:=]\s*["']([^"']*download[^"']*mediafire[^"']*)["']""")
             .findAll(html)
             .mapNotNull { it.groupValues.getOrNull(1)?.cleanEscaped() }
             .forEach { fixUrlNull(it)?.let(candidates::add) }
 
         for (candidate in candidates) {
             val fixed = candidate.cleanEscaped()
-            if (!fixed.contains("mediafire.com", true) && !fixed.contains("download", true)) continue
+            val isDirectDownload = Regex("""^https?://download\d*\.mediafire\.com/""", RegexOption.IGNORE_CASE)
+                .containsMatchIn(fixed) || fixed.isPlayableMediaUrl()
+            if (!isDirectDownload) continue
             callback(newExtractorLink("MediaFire", "MediaFire", fixed, ExtractorLinkType.VIDEO) {
                 this.referer = url
                 this.quality = quality
@@ -733,6 +749,11 @@ class Alqanime : MainAPI() {
 
             val document = response.document
             val html = response.text.cleanEscaped()
+            if (html.contains("challenges.cloudflare.com/turnstile", true) ||
+                html.contains("id=\"cf-turnstile\"", true)
+            ) {
+                return false
+            }
             val candidates = linkedSetOf<String>()
 
             normalizeUrl(response.url, pageUrl)
