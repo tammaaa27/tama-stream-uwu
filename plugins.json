@@ -31,7 +31,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 67477,
+        "fileSize": 67476,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -40,7 +40,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://z3.idlixku.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-84bfa04e7bb2e4522b04f51f6a3278e022e4a72fda863ce53f142ee8d5eabfcf"
+        "fileHash": "sha256-1104e36780d7338436ab742bb6cba64f40edaa1401547fd2b4afc2c1f4cb6eaf"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
@@ -139,7 +139,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 25935,
+        "fileSize": 25071,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -149,6 +149,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://x6.sokuja.uk&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-7e6629269321bb82f8a190a0553c9ff58175b39fd6108a46c278a48c866fcf34"
+        "fileHash": "sha256-758e6cb2dedc89ec05dfc520870f1a565323ec4c85b5d2fc7a8c3a1600b78aca"
     }
 ]
