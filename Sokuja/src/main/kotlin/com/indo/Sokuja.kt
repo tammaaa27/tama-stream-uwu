@@ -110,18 +110,28 @@ class Sokuja : MainAPI() {
     private fun toSearchResponse(element: Element): SearchResponse? {
         val link = if (element.tagName() == "a") element else element.selectFirst("a[href*='/anime/']") ?: return null
         val href = fixUrlNull(link.attr("href")) ?: return null
-        if (href.contains("/list-mode/")) return null
+        if (!href.contains("/anime/") || href.contains("/list-mode/") || href.contains("-episode-")) return null
 
-        val title = element.selectFirst("h3, h2")?.text()?.trim()
-            ?: element.selectFirst("img")?.attr("alt")?.trim()
-            ?: return null
+        val card = if (element.tagName() == "a") element else link
+        val titleNode = card.selectFirst("h3, h2, .entry-title, .anime-title, [class*=title]")
+        val imageTitle = card.selectFirst("img")?.let { it.attr("alt").ifBlank { it.attr("title") } }
+        val rawTitle = titleNode?.text()?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: imageTitle?.trim()?.takeIf { it.isNotBlank() }
+            ?: card.text().trim()
+        val title = rawTitle
+            .replace(Regex("""^(?:TV|ONA|OVA|MOVIE|SPECIAL)\s*[★☆]?\s*(?:[0-9]+(?:\.[0-9]+)?\s*)?""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s*(?:TV|ONA|OVA|MOVIE|SPECIAL)\s*[·•].*$""", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("""\s+\d{4}\s*$"""), "")
+            .trim()
         if (title.isBlank()) return null
 
-        val poster = extractPoster(element)
-        val score = element.selectFirst("span.text-yellow-400, span.rating")?.text()
+        val poster = extractPoster(card)
+        val score = card.selectFirst("span.text-yellow-400, span.rating, [class*=rating]")?.text()
             ?.replace(Regex("[^0-9.]"), "")?.toDoubleOrNull()
-        val typeBadge = element.selectFirst("span.uppercase")?.text()?.trim().orEmpty()
-        val tvType = if (typeBadge.contains("MOVIE", true)) TvType.AnimeMovie else TvType.Anime
+        val typeText = card.text().take(80)
+        val typeBadge = card.selectFirst("span.uppercase, [class*=badge]")?.text()?.trim().orEmpty()
+        val tvType = if (typeBadge.contains("MOVIE", true) || typeText.contains("Movie", true)) TvType.AnimeMovie else TvType.Anime
 
         return newAnimeSearchResponse(title, href, tvType) {
             this.posterUrl = poster
@@ -167,7 +177,7 @@ class Sokuja : MainAPI() {
             return newHomePageResponse(request.name, items)
         }
 
-        val items = doc.select("a.group.block[href*='/anime/'], div.grid a[href*='/anime/']")
+        val items = doc.select("a[href*='/anime/']:not([href*='/list-mode/']):not([href*='-episode-'])")
             .mapNotNull { toSearchResponse(it) }
             .distinctBy { it.url }
         return newHomePageResponse(request.name, items)
@@ -204,7 +214,7 @@ class Sokuja : MainAPI() {
         } catch (_: Exception) {}
 
         val doc = app.get("$mainUrl/?s=${q.replace(" ", "+")}", headers = headers).document
-        return doc.select("a.group.block[href*='/anime/'], div.grid a[href*='/anime/']")
+        return doc.select("a[href*='/anime/']:not([href*='/list-mode/']):not([href*='-episode-'])")
             .mapNotNull { toSearchResponse(it) }
             .distinctBy { it.url }
     }
