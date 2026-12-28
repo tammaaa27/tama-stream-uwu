@@ -2,66 +2,66 @@
 
 # 💜 Tama Stream UwU 💜
 
-**A collection of CloudStream extensions for Indonesian anime, donghua, movies, and series. 🇮🇩**
+### Your CloudStream extension hub for anime, donghua, movies & series 🍿
 
-[![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://www.android.com)
-[![License](https://img.shields.io/badge/License-Mixed%20%2F%20See%20Notices-blue?style=for-the-badge&logo=opensourceinitiative&logoColor=white)](https://github.com/tammaaa27/tama-stream-uwu/blob/master/THIRD_PARTY_NOTICES.md)
-[![Commits](https://img.shields.io/github/commit-activity/m/tammaaa27/tama-stream-uwu?style=for-the-badge&logo=github)](https://github.com/tammaaa27/tama-stream-uwu/commits/master)
-[![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/tammaaa27/tama-stream-uwu)
+<p>
+  <img src="https://img.shields.io/badge/CloudStream-Extensions-8A2BE2?style=for-the-badge&logo=android&logoColor=white" alt="CloudStream Extensions">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android">
+  <img src="https://img.shields.io/github/commit-activity/m/tammaaa27/tama-stream-uwu?style=for-the-badge&logo=github&label=Activity" alt="Commit activity">
+</p>
+
+**A community-oriented collection of providers for CloudStream.**  
+Made with 💜 and a little bit of UwU.
+
+[📥 Install](#-installation) · [🧩 Extensions](#-available-extensions) · [🛠️ Build](#️-build-from-source) · [📜 Credits & licenses](#-credits--third-party-licenses)
 
 </div>
 
 ---
 
-## 📦 Available Extensions
+## 🧩 Available extensions
 
-| No. | Extension | Region | Content Type |
-| :--- | :--- | :--- | :--- |
-| 1 | **Kuronime** | 🇮🇩 ID | 🌸 Anime |
-| 2 | **Otakudesu** | 🇮🇩 ID | 🌸 Anime |
-| 3 | **Sokuja** | 🇮🇩 ID | 🌸 Anime |
-| 4 | **LK21** | 🇮🇩 ID | 🎬 Movies & Series |
-| 5 | **MovieBox** | 🌏 International | 🎬 Movies & Series |
-| 6 | **Idlix** | 🇮🇩 ID | 🎬 Movies & Series |
-| 7 | **Alqanime** | 🇮🇩 ID | 🌸 Anime & 🐉 Donghua |
+| Extension | Region | What you can find |
+|:--|:--:|:--|
+| 🌸 **Kuronime** | 🇮🇩 Indonesia | Anime |
+| 🌸 **Otakudesu** | 🇮🇩 Indonesia | Anime |
+| 🌸 **Sokuja** | 🇮🇩 Indonesia | Anime |
+| 🎬 **LK21** | 🇮🇩 Indonesia | Movies & series |
+| 🍿 **MovieBox** | 🌏 International | Movies & series |
+| 🎞️ **Idlix** | 🇮🇩 Indonesia | Movies & series |
+| 🐉 **Alqanime** | 🇮🇩 Indonesia | Anime & donghua |
 
-> [!NOTE]
-> Extension availability and playback depend on the source websites, their domains, and third-party video hosts. Website changes may temporarily break a provider.
-
-> [!WARNING]
-> **Disclaimer & Legal Notice**
->
-> These extensions work as content-source integrations for CloudStream. This repository does not host, upload, or distribute video or media files.
-> - Content is provided by independent third-party websites and hosts.
-> - Users are responsible for how they access and use third-party content.
-> - Please respect copyright laws and the terms applicable in your region.
-> - For copyright or hosting complaints, contact the relevant website or file host.
+> 💡 **Heads up:** Provider availability and playback depend on third-party websites, domains, and video hosts. If a source changes its website, an extension may temporarily stop working until it is updated.
 
 ---
 
-## 🚀 How to Install
+## 📥 Installation
 
-### Manual Installation
+### Add the repository to CloudStream
 
 1. Open **CloudStream**.
-2. Go to **Settings** → **Extensions** → **Extension repositories** (the menu name may vary by app version).
-3. Select **Add repository**.
-4. Copy and paste the repository URL below:
+2. Go to **Settings → Extensions → Extension repositories**. The menu name may differ depending on your app version.
+3. Choose **Add repository**.
+4. Paste this repository URL:
 
    ```text
    https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json
    ```
 
-5. Confirm/add the repository, then open the **Extensions** page.
-6. Find the Tama Stream UwU extensions you want and install them.
+5. Confirm, then open the **Extensions** page.
+6. Find and install the extensions you want. Enjoy! 💜
 
-If the repository does not appear, check that the URL was copied correctly and that your CloudStream app can access the internet.
+If the repository does not show up, double-check the URL and make sure CloudStream can access the internet.
 
 ---
 
-## 🛠️ Build
+## 🛠️ Build from source
 
-**Requirements:** JDK 21 and Android SDK.
+Want to build the extensions yourself? Let's go! 🚀
+
+**Requirements**
+- JDK 21
+- Android SDK
 
 Build all extensions and generate the repository index:
 
@@ -69,46 +69,72 @@ Build all extensions and generate the repository index:
 ./gradlew make makePluginsJson
 ```
 
-On Windows:
+**Windows (PowerShell):**
 
 ```powershell
 .\gradlew.bat make makePluginsJson
 ```
 
-GitHub Actions builds the `.cs3` extension packages and publishes them, together with the repository index, to the `builds` branch.
+GitHub Actions builds the `.cs3` packages and publishes them, along with the repository index, to the `builds` branch.
 
 ---
 
-## 📜 License
+## 💜 Credits & third-party licenses
 
-This repository contains code from multiple upstream projects with different licenses. The applicable license depends on the origin of each extension.
+This repository contains adapted provider code from other open-source projects. Huge thanks to the original authors for their work!
 
-- **Nonton Indo-derived extensions:** MIT License.
-- **AnimeX-derived extension (Alqanime):** GPL-3.0-or-later.
+### ✨ Nonton Indo
 
-Please read [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included license files before redistributing or modifying the extensions. Do not assume that one license applies to every module.
+- **Upstream:** [ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)
+- **Source revision:** `919b34bcc6df0d7a06186abc21467c7469697c9a`
+- **Included providers:** Kuronime, Otakudesu, Sokuja, Idlix, LK21, MovieBox
+- **Original author/copyright notice:** ExtremeBoy / ExtremeBoyGG
+- **License:** MIT
+- Some provider base URLs and module metadata have been adapted for the domains used by Tama Stream UwU.
+- The original MIT notice is preserved in [LICENSES/NONTON-INDO-MIT.txt](LICENSES/NONTON-INDO-MIT.txt).
+
+### 🩵 AnimeX — Alqanime
+
+- **Upstream:** [HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX)
+- **Source module:** `AlqanimeProvider`
+- **Included files:** `Alqanime.kt`, `AlqanimePlugin.kt`, and `AnimeMetadata.kt`
+- **License:** GPL-3.0-or-later, as stated by the upstream repository README.
+- Alqanime is integrated as its own module without modifying the existing providers.
+
+### ☁️ Other projects
+
+- [CloudStream](https://github.com/recloudstream/cloudstream) — the open-source streaming application and extension platform.
+
+Tama Stream UwU is an independent fork/collection. Provider adaptations, domain updates, and repository maintenance are maintained in this repository. We are not affiliated with the operators of the source websites or the upstream extension projects.
+
+### 📌 License summary
+
+| Provider code | Applicable license |
+|:--|:--|
+| Nonton Indo-derived providers | MIT |
+| Alqanime (AnimeX-derived) | GPL-3.0-or-later |
+
+The applicable license depends on the origin of each extension. Do not assume one license applies to every module. Please review the relevant upstream license and included license notice before redistributing or modifying code.
 
 ---
 
-## 🙌 Credits
+## ⚠️ Disclaimer
 
-Tama Stream UwU is made possible by the work of the original extension authors and open-source projects:
-
-- ✨ **[ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)** — source of the **Kuronime, Otakudesu, Sokuja, Idlix, LK21,** and **MovieBox** provider implementations.
-- 🩵 **[HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX)** — source of the **Alqanime** provider implementation (GPL-3.0-or-later).
-- ☁️ **[CloudStream](https://github.com/recloudstream/cloudstream)** — the open-source streaming application and extension platform.
-
-Provider adaptations, domain updates, and repository maintenance are maintained in [Tama Stream UwU](https://github.com/tammaaa27/tama-stream-uwu).
-
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for source revisions, attribution details, and license information.
+- This repository provides CloudStream provider integrations only.
+- **This repository does not host, upload, or distribute video or media files.**
+- Content is supplied by independent third-party websites and hosts.
+- Users are responsible for how they access and use third-party content.
+- Please respect copyright laws and the terms applicable in your region.
+- For copyright or hosting complaints, contact the relevant website or file host.
 
 ---
 
 <div align="center">
 
-**Thank you for using Tama Stream UwU! 💜**
+### Thanks for checking out Tama Stream UwU! 💜
+
+If you find this project useful, consider giving it a ⭐ on GitHub!
+
+**Stay safe, happy watching, and enjoy!** 🍿✨
 
 </div>
-
-
-<!-- Alqanime provider added; see THIRD_PARTY_NOTICES.md for upstream attribution. -->
