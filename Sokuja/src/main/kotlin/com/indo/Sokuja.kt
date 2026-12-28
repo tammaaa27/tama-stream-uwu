@@ -13,7 +13,7 @@ import org.jsoup.nodes.Element
 import java.net.URLDecoder
 
 class Sokuja : MainAPI() {
-    override var mainUrl = "https://x7.sokuja.uk"
+    override var mainUrl = "https://x6.sokuja.uk"
     override var name = "Sokuja"
     override val hasMainPage = true
     override var lang = "id"
@@ -27,20 +27,10 @@ class Sokuja : MainAPI() {
 
     override val mainPage = mainPageOf(
         "$mainUrl/?page=" to "Update Terbaru",
-        "$mainUrl/anime/?order=update&page=" to "Anime List",
         "$mainUrl/anime/?status=ongoing&order=update&page=" to "Sedang Tayang (Ongoing)",
+        "$mainUrl/anime/?order=update&page=" to "Anime Terbaru",
         "$mainUrl/anime/?status=completed&order=update&page=" to "Tamat (Completed)",
-        "$mainUrl/anime/?type=movie&order=update&page=" to "Anime Movie",
-        "$mainUrl/genre/action/?page=" to "Genre: Action",
-        "$mainUrl/genre/adventure/?page=" to "Genre: Adventure",
-        "$mainUrl/genre/comedy/?page=" to "Genre: Comedy",
-        "$mainUrl/genre/fantasy/?page=" to "Genre: Fantasy",
-        "$mainUrl/genre/isekai/?page=" to "Genre: Isekai",
-        "$mainUrl/genre/romance/?page=" to "Genre: Romance",
-        "$mainUrl/genre/school/?page=" to "Genre: School",
-        "$mainUrl/genre/seinen/?page=" to "Genre: Seinen",
-        "$mainUrl/genre/shounen/?page=" to "Genre: Shounen",
-        "$mainUrl/genre/supernatural/?page=" to "Genre: Supernatural"
+        "$mainUrl/anime/?type=movie&order=update&page=" to "Anime Movie"
     )
 
     private fun parseQuality(format: String?): Int {
@@ -110,28 +100,18 @@ class Sokuja : MainAPI() {
     private fun toSearchResponse(element: Element): SearchResponse? {
         val link = if (element.tagName() == "a") element else element.selectFirst("a[href*='/anime/']") ?: return null
         val href = fixUrlNull(link.attr("href")) ?: return null
-        if (!href.contains("/anime/") || href.contains("/list-mode/") || href.contains("-episode-")) return null
+        if (href.contains("/list-mode/")) return null
 
-        val card = if (element.tagName() == "a") element else link
-        val titleNode = card.selectFirst("h3, h2, .entry-title, .anime-title, [class*=title]")
-        val imageTitle = card.selectFirst("img")?.let { it.attr("alt").ifBlank { it.attr("title") } }
-        val rawTitle = titleNode?.text()?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?: imageTitle?.trim()?.takeIf { it.isNotBlank() }
-            ?: card.text().trim()
-        val title = rawTitle
-            .replace(Regex("""^(?:TV|ONA|OVA|MOVIE|SPECIAL)\s*[★☆]?\s*(?:[0-9]+(?:\.[0-9]+)?\s*)?""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\s*(?:TV|ONA|OVA|MOVIE|SPECIAL)\s*[·•].*$""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\s+\d{4}\s*$"""), "")
-            .trim()
+        val title = element.selectFirst("h3, h2")?.text()?.trim()
+            ?: element.selectFirst("img")?.attr("alt")?.trim()
+            ?: return null
         if (title.isBlank()) return null
 
-        val poster = extractPoster(card)
-        val score = card.selectFirst("span.text-yellow-400, span.rating, [class*=rating]")?.text()
+        val poster = extractPoster(element)
+        val score = element.selectFirst("span.text-yellow-400, span.rating")?.text()
             ?.replace(Regex("[^0-9.]"), "")?.toDoubleOrNull()
-        val typeText = card.text().take(80)
-        val typeBadge = card.selectFirst("span.uppercase, [class*=badge]")?.text()?.trim().orEmpty()
-        val tvType = if (typeBadge.contains("MOVIE", true) || typeText.contains("Movie", true)) TvType.AnimeMovie else TvType.Anime
+        val typeBadge = element.selectFirst("span.uppercase")?.text()?.trim().orEmpty()
+        val tvType = if (typeBadge.contains("MOVIE", true)) TvType.AnimeMovie else TvType.Anime
 
         return newAnimeSearchResponse(title, href, tvType) {
             this.posterUrl = poster
@@ -177,7 +157,7 @@ class Sokuja : MainAPI() {
             return newHomePageResponse(request.name, items)
         }
 
-        val items = doc.select("a[href*='/anime/']:not([href*='/list-mode/']):not([href*='-episode-'])")
+        val items = doc.select("a.group.block[href*='/anime/'], div.grid a[href*='/anime/']")
             .mapNotNull { toSearchResponse(it) }
             .distinctBy { it.url }
         return newHomePageResponse(request.name, items)
@@ -214,7 +194,7 @@ class Sokuja : MainAPI() {
         } catch (_: Exception) {}
 
         val doc = app.get("$mainUrl/?s=${q.replace(" ", "+")}", headers = headers).document
-        return doc.select("a[href*='/anime/']:not([href*='/list-mode/']):not([href*='-episode-'])")
+        return doc.select("a.group.block[href*='/anime/'], div.grid a[href*='/anime/']")
             .mapNotNull { toSearchResponse(it) }
             .distinctBy { it.url }
     }
