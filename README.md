@@ -131,6 +131,10 @@ The applicable license depends on the origin of each extension. Do not assume on
 
 <div align="center">
 
+### Thanks for checking out Tama Stream UwU! 💜
+
 If you find this project useful, consider giving it a ⭐ on GitHub!
+
+**Happy watching, and enjoy!** 🍿✨
 
 </div>
