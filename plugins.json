@@ -31,7 +31,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 67476,
+        "fileSize": 67477,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -40,7 +40,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://z3.idlixku.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-1104e36780d7338436ab742bb6cba64f40edaa1401547fd2b4afc2c1f4cb6eaf"
+        "fileHash": "sha256-84bfa04e7bb2e4522b04f51f6a3278e022e4a72fda863ce53f142ee8d5eabfcf"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
@@ -117,7 +117,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 37406,
+        "fileSize": 38711,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -127,7 +127,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.blog&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-a2970b46bc5ef82cbfa8f65e50e1efc100c5d13dc2e8524fe4632adb40877041"
+        "fileHash": "sha256-e1955bc216580623f8935651eaedb3fb2666797c7a6efcd372238df73c758ec3"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
@@ -139,7 +139,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 25071,
+        "fileSize": 25407,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -149,6 +149,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://x6.sokuja.uk&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-758e6cb2dedc89ec05dfc520870f1a565323ec4c85b5d2fc7a8c3a1600b78aca"
+        "fileHash": "sha256-0e3b81e31b8eeb5c7053bc3a83fe5eac034880465e5402edffde2327e741f827"
     }
 ]
