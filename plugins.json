@@ -154,14 +154,14 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/PusatFilm.cs3",
         "status": 3,
-        "version": 5,
+        "version": 6,
         "name": "PusatFilm",
         "internalName": "PusatFilm",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 35946,
+        "fileSize": 36074,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -170,7 +170,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://new3.pusatfilm21info.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-a10408fff1219af9e9622e573d4297348a9169ea60a34f6b97a9e48deab95059"
+        "fileHash": "sha256-56f920354258efa9d71d5fdf896ff05b0219086003e72be0708e00c742a75b3f"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
