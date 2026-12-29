@@ -40,26 +40,26 @@ Made with 💜 and a little bit of UwU.
 
 ### Choose your installation method
 
-| Method | Repository link |
+| Method | Repository |
 |:--|:--|
-| 🔗 **Shortcode** | [tama-stream-uwu](https://cutt.ly/tama-stream-uwu) |
-| 🛠️ **Manual** | [repo.json](https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json) |
+| 🔗 **Manual link** | [Open repo.json](https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json) |
+| 🏷️ **Shortcode** | `tama-stream-uwu` |
 
-**1. Shortcode installation**
+**1. Manual installation**
 
-Use this repository code in CloudStream:
+Add this repository URL in CloudStream:
+
+```text
+https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json
+```
+
+**2. Shortcode installation**
+
+Enter this shortcode in CloudStream:
 
 ```text
 tama-stream-uwu
 ```
-
-**2. Manual installation**
-
-1. Open **CloudStream**.
-2. Go to **Settings → Extensions → Extension repositories**.
-3. Select **Add repository**.
-4. Paste the [manual repository URL](https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json).
-5. Confirm, then open the **Extensions** page and install the extensions you want. Enjoy! 💜
 
 ---
 
