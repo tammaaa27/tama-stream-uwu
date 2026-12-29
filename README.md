@@ -38,31 +38,28 @@ Made with 💜 and a little bit of UwU.
 
 ## 📥 Installation
 
-### Add the repository to CloudStream
+### Choose your installation method
 
-**Quick install using the repository code**
+| Method | Repository link |
+|:--|:--|
+| 🔗 **Shortcode** | [tama-stream-uwu](https://cutt.ly/tama-stream-uwu) |
+| 🛠️ **Manual** | [repo.json](https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json) |
+
+**1. Shortcode installation**
+
+Use this repository code in CloudStream:
 
 ```text
 tama-stream-uwu
 ```
 
-Or open the short link: [https://cutt.ly/tama-stream-uwu](https://cutt.ly/tama-stream-uwu)
-
-**Manual installation**
+**2. Manual installation**
 
 1. Open **CloudStream**.
-2. Go to **Settings → Extensions → Extension repositories**. The menu name may differ depending on your app version.
-3. Choose **Add repository**.
-4. Paste this repository URL:
-
-   ```text
-   https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json
-   ```
-
-5. Confirm, then open the **Extensions** page.
-6. Find and install the extensions you want. Enjoy! 💜
-
-If the short code does not resolve, use the full repository URL above.
+2. Go to **Settings → Extensions → Extension repositories**.
+3. Select **Add repository**.
+4. Paste the [manual repository URL](https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/master/repo.json).
+5. Confirm, then open the **Extensions** page and install the extensions you want. Enjoy! 💜
 
 ---
 
