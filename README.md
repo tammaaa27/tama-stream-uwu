@@ -28,7 +28,6 @@ Made with 💜 and a little bit of UwU.
 | 🌸 **Otakudesu** | 🇮🇩 Indonesia | Anime |
 | 🌸 **Sokuja** | 🇮🇩 Indonesia | Anime |
 | 🎬 **LK21** | 🇮🇩 Indonesia | Movies & series |
-| 🎞️ **PusatFilm** | 🇮🇩 Indonesia | Movies & series |
 | 🍿 **MovieBox** | 🌏 International | Movies & series |
 | 🎞️ **Idlix** | 🇮🇩 Indonesia | Movies & series |
 | 🐉 **Alqanime** | 🇮🇩 Indonesia | Anime & donghua |
@@ -88,8 +87,8 @@ This repository contains adapted provider code from other open-source projects. 
 ### ✨ Nonton Indo
 
 - **Upstream:** [ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)
-- **Source revision:** `919b34bcc6df0d7a06186abc21467c7469697c9a` (existing providers); PusatFilm was added from `11d1c75c2a5b72754692c0c39ebf7c83976fc504`.
-- **Included providers:** Kuramanime, Kuronime, Otakudesu, Sokuja, Idlix, LK21, MovieBox, PusatFilm
+- **Source revision:** `919b34bcc6df0d7a06186abc21467c7469697c9a` (existing providers)
+- **Included providers:** Kuramanime, Kuronime, Otakudesu, Sokuja, Idlix, LK21, MovieBox
 - **Original author/copyright notice:** ExtremeBoy / ExtremeBoyGG
 - **License:** MIT
 - Some provider base URLs and module metadata have been adapted for the domains used by Tama Stream UwU.
