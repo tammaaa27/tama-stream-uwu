@@ -132,14 +132,14 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
         "status": 1,
-        "version": 6,
+        "version": 7,
         "name": "Sokuja",
         "internalName": "Sokuja",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 25071,
+        "fileSize": 25069,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -147,8 +147,8 @@
             "OVA",
             "Anime"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://x6.sokuja.uk&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://x7.sokuja.uk&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-758e6cb2dedc89ec05dfc520870f1a565323ec4c85b5d2fc7a8c3a1600b78aca"
+        "fileHash": "sha256-0de9bfe4ed5215920d3bdcacfbe7d073323626d2b42c009594135f1227b07525"
     }
 ]
