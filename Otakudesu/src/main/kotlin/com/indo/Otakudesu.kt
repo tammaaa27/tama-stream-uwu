@@ -26,8 +26,8 @@ class Otakudesu : MainAPI() {
     )
 
     override val mainPage = mainPageOf(
-        "$mainUrl/ongoing-anime/page/" to "Anime Ongoing",
-        "$mainUrl/complete-anime/page/" to "Anime Completed",
+        "$mainUrl/ongoing-anime/" to "Anime Ongoing",
+        "$mainUrl/complete-anime/" to "Anime Completed",
         "$mainUrl/genres/action/" to "Genre: Action",
         "$mainUrl/genres/adventure/" to "Genre: Adventure",
         "$mainUrl/genres/comedy/" to "Genre: Comedy",
