@@ -6,7 +6,7 @@
 
 <p>
   <img src="https://img.shields.io/badge/CloudStream-Extensions-8A2BE2?style=for-the-badge&logo=android&logoColor=white" alt="CloudStream Extensions">
-  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android">
+  <img src="https://img.shields.io/badge/Platform-Android-3DDC84?style=for-the-badge&logo=android" alt="Android">
   <img src="https://img.shields.io/github/commit-activity/m/tammaaa27/tama-stream-uwu?style=for-the-badge&logo=github&label=Activity" alt="Commit activity">
 </p>
 
@@ -40,6 +40,16 @@ Made with 💜 and a little bit of UwU.
 
 ### Add the repository to CloudStream
 
+**Quick install using the repository code**
+
+```text
+tama-stream-uwu
+```
+
+Or open the short link: [https://cutt.ly/tama-stream-uwu](https://cutt.ly/tama-stream-uwu)
+
+**Manual installation**
+
 1. Open **CloudStream**.
 2. Go to **Settings → Extensions → Extension repositories**. The menu name may differ depending on your app version.
 3. Choose **Add repository**.
@@ -52,7 +62,7 @@ Made with 💜 and a little bit of UwU.
 5. Confirm, then open the **Extensions** page.
 6. Find and install the extensions you want. Enjoy! 💜
 
-If the repository does not show up, double-check the URL and make sure CloudStream can access the internet.
+If the short code does not resolve, use the full repository URL above.
 
 ---
 
