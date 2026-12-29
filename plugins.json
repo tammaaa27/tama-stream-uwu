@@ -43,6 +43,28 @@
         "fileHash": "sha256-1104e36780d7338436ab742bb6cba64f40edaa1401547fd2b4afc2c1f4cb6eaf"
     },
     {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuramanime.cs3",
+        "status": 3,
+        "version": 2,
+        "name": "Kuramanime",
+        "internalName": "Kuramanime",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 27005,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "AnimeMovie",
+            "OVA",
+            "Anime"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=https://v21.kuramanime.bet&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-4c64ce98a6fcff382a001b012449a8969ba179d4b6f6a50a79170989d1e857ca"
+    },
+    {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
         "status": 3,
         "version": 6,
