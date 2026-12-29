@@ -28,9 +28,11 @@ class PusatFilm : MainAPI() {
     override val mainPage = mainPageOf(
         "$mainUrl/movie?sort=release" to "Film Terbaru",
         "$mainUrl/series?sort=release" to "Serial TV Terbaru",
-        "$mainUrl/movie?sort=popular" to "Film Populer",
-        "$mainUrl/series?sort=popular" to "Serial Populer",
-        "$mainUrl/movie?sort=rating" to "Rating Tertinggi"
+        "$mainUrl/movie?country=indonesia&sort=latest" to "Film Indonesia",
+        "$mainUrl/series?country=south-korea&sort=latest" to "Drama Korea",
+        "$mainUrl/series?country=japan&sort=latest" to "Drama Jepang",
+        "$mainUrl/series?country=united-states,united-kingdom,canada,australia&sort=latest" to "Serial TV Barat",
+        "$mainUrl/movie?country=philippines&sort=latest" to "Film Filipina"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
