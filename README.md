@@ -89,7 +89,7 @@ GitHub Actions builds the `.cs3` packages and publishes them, along with the rep
 
 ## 💜 Credits & third-party licenses
 
-This repository contains adapted provider code from other open-source projects. Huge thanks to the original authors for their work!
+This repository is an independent collection of CloudStream providers, built by adapting and maintaining code from other open-source extension projects. The credits below document the upstream projects that this repository's provider code comes from.
 
 ### ✨ Nonton Indo
 
@@ -101,13 +101,10 @@ This repository contains adapted provider code from other open-source projects. 
 - Some provider base URLs and module metadata have been adapted for the domains used by Tama Stream UwU.
 - The original MIT notice is preserved in [LICENSES/NONTON-INDO-MIT.txt](LICENSES/NONTON-INDO-MIT.txt).
 
-### 🩵 AnimeX — Alqanime
+### 🐉 NontonAnimeID
 
-- **Upstream:** [HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX)
-- **Source module:** `AlqanimeProvider`
-- **Included files:** `Alqanime.kt`, `AlqanimePlugin.kt`, and `AnimeMetadata.kt`
-- **License:** GPL-3.0-or-later, as stated by the upstream repository README.
-- Alqanime is integrated as its own module without modifying the existing providers.
+- **Upstream source:** [hexated / cloudstream-extensions-hexated](https://github.com/hexated/cloudstream-extensions-hexated)
+- The NontonAnimeID provider is adapted from the upstream extension code and maintained in this repository.
 
 ### ☁️ Other projects
 
@@ -115,14 +112,9 @@ This repository contains adapted provider code from other open-source projects. 
 
 Tama Stream UwU is an independent fork/collection. Provider adaptations, domain updates, and repository maintenance are maintained in this repository. We are not affiliated with the operators of the source websites or the upstream extension projects.
 
-### 📌 License summary
+### 📌 License notes
 
-| Provider code | Applicable license |
-|:--|:--|
-| Nonton Indo-derived providers | MIT |
-| Alqanime (AnimeX-derived) | GPL-3.0-or-later |
-
-The applicable license depends on the origin of each extension. Do not assume one license applies to every module. Please review the relevant upstream license and included license notice before redistributing or modifying code.
+The applicable license depends on the origin of each extension. Please review the relevant upstream license and included license notice before redistributing or modifying provider code.
 
 ---
 
