@@ -173,5 +173,27 @@
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://x7.sokuja.uk&sz=%size%",
         "apiVersion": 1,
         "fileHash": "sha256-0de9bfe4ed5215920d3bdcacfbe7d073323626d2b42c009594135f1227b07525"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/YLnime.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "YLnime",
+        "internalName": "YLnime",
+        "authors": [
+            "Tama Kun"
+        ],
+        "description": "Streaming anime subtitle Indonesia dari YLnime",
+        "fileSize": 19106,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "Anime",
+            "TvSeries",
+            "AnimeMovie"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=ylnime.com&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-019c9433fc94bfa1d0551cfe64f948d8a2e7915377ffb4fb43b25c8132752425"
     }
 ]
