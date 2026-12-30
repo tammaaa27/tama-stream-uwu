@@ -23,7 +23,6 @@ Made with 💜 and a little bit of UwU.
 
 | Extension | Region | What you can find |
 |:--|:--:|:--|
-| 🌸 **Alqanime** | 🇮🇩 Indonesia | Anime & donghua |
 | 🌸 **Kuramanime** | 🇮🇩 Indonesia | Anime & donghua |
 | 🌸 **Kuronime** | 🇮🇩 Indonesia | Anime |
 | 🌸 **Otakudesu** | 🇮🇩 Indonesia | Anime |
@@ -92,13 +91,6 @@ GitHub Actions builds the `.cs3` packages and publishes them, along with the rep
 ## 💜 Credits & third-party licenses
 
 Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX). That project is the origin of this repository; the current repository has since been maintained and expanded with additional providers and adaptations. The credits below also document the upstream projects that individual provider code comes from.
-
-### 🌸 Alqanime
-
-- **Upstream source:** [HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX) (`AlqanimeProvider`)
-- **Original author:** Miku
-- **License:** GPL-3.0 (see [LICENSE](LICENSE))
-- Adapted and maintained for Tama Stream UwU (`https://alqanime.net/`).
 
 ### ✨ Nonton Indo
 
