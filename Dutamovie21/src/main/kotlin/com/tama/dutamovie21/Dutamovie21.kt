@@ -88,8 +88,10 @@ class Dutamovie21 : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val encoded = URLEncoder.encode(query.trim(), "UTF-8")
-        val document = app.get("$mainUrl/?s=$encoded").document
-        return document.select("article.item-infinite, article.item, article").mapNotNull { it.toSearchResult() }
+        // This site's search endpoint filters WordPress posts and TV entries explicitly.
+        val searchUrl = "$mainUrl/?s=$encoded&post_type%5B%5D=post&post_type%5B%5D=tv"
+        val document = app.get(searchUrl).document
+        return document.select("article.item-infinite, article.item").mapNotNull { it.toSearchResult() }
             .distinctBy { it.url }
     }
 
