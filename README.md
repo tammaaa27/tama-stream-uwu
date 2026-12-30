@@ -30,7 +30,7 @@ Made with 💜 and a little bit of UwU.
 | 🎬 **LK21** | 🇮🇩 Indonesia | Movies & series |
 | 🍿 **MovieBox** | 🌏 International | Movies & series |
 | 🎞️ **Idlix** | 🇮🇩 Indonesia | Movies & series |
-| 🐉 **Alqanime** | 🇮🇩 Indonesia | Anime & donghua |
+| 🐉 **NontonAnimeID** | 🇮🇩 Indonesia | Anime |
 
 > 💡 **Heads up:** Provider availability and playback depend on third-party websites, domains, and video hosts. If a source changes its website, an extension may temporarily stop working until it is updated.
 
