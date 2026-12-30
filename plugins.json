@@ -10,7 +10,7 @@
             "Miku"
         ],
         "description": "Alqanime \u2014 Anime & Donghua Subtitle Indonesia",
-        "fileSize": 94326,
+        "fileSize": 94872,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -20,7 +20,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=alqanime.net&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-e276e3acc1edbc576a3d2f4b19885cc2ae63d97496643590849bd5672ea887b0"
+        "fileHash": "sha256-04be4e12fcb7f00f9e8cb30dddffd8cd16d9b51341c22d111bb9a9c6e02dd07c"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Dutamovie21.cs3",
