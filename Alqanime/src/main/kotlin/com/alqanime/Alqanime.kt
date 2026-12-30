@@ -33,22 +33,6 @@ class Alqanime : MainAPI() {
 
     private val cfKiller = CloudflareKiller()
 
-    private fun logSiteResponse(action: String, response: com.lagradost.nicehttp.Response) {
-        val body = response.text
-        val challenge = response.headers["cf-mitigated"].equals("challenge", true) ||
-            body.contains("Just a moment", true) ||
-            body.contains("Verify you are human", true) ||
-            body.contains("memverifikasi permintaan", true) ||
-            body.contains("challenge-platform", true)
-        Log.w(
-            "Alqanime",
-            "$action status=${response.code} url=${response.url} " +
-                "server=${response.headers["server"]} " +
-                "cfMitigated=${response.headers["cf-mitigated"]} " +
-                "challenge=$challenge htmlLength=${body.length}"
-        )
-    }
-
     companion object {
         fun getType(t: String): TvType = when {
             t.contains("Movie", true) -> TvType.AnimeMovie
@@ -95,7 +79,13 @@ class Alqanime : MainAPI() {
             interceptor = cfKiller,
             timeout = 30L
         )
-        logSiteResponse("homepage", response)
+        val homepageBody = response.text
+        val homepageChallenge = response.headers["cf-mitigated"].equals("challenge", true) ||
+            homepageBody.contains("Just a moment", true) ||
+            homepageBody.contains("Verify you are human", true) ||
+            homepageBody.contains("memverifikasi permintaan", true) ||
+            homepageBody.contains("challenge-platform", true)
+        Log.w("Alqanime", "homepage status=${response.code} url=${response.url} server=${response.headers["server"]} cfMitigated=${response.headers["cf-mitigated"]} challenge=$homepageChallenge htmlLength=${homepageBody.length}")
         val document = response.document
         // Support both the older AnimeBatch markup and newer card wrappers.
         val cards = document.select(
@@ -153,7 +143,13 @@ class Alqanime : MainAPI() {
             interceptor = cfKiller,
             timeout = 30L
         )
-        logSiteResponse("search", response)
+        val searchBody = response.text
+        val searchChallenge = response.headers["cf-mitigated"].equals("challenge", true) ||
+            searchBody.contains("Just a moment", true) ||
+            searchBody.contains("Verify you are human", true) ||
+            searchBody.contains("memverifikasi permintaan", true) ||
+            searchBody.contains("challenge-platform", true)
+        Log.w("Alqanime", "search status=${response.code} url=${response.url} server=${response.headers["server"]} cfMitigated=${response.headers["cf-mitigated"]} challenge=$searchChallenge htmlLength=${searchBody.length}")
         val document = response.document
         return document.select(
             "article.bs, .bsx, .bs, .listupd article, .listupd .bsx, .listupd .bs"
