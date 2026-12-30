@@ -132,28 +132,6 @@
         "fileHash": "sha256-dd6fca348929afcad828daf1a0fa149dc841853e6b15f1fca2e959de2038b809"
     },
     {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/NontonAnimeIDProvider.cs3",
-        "status": 1,
-        "version": 22,
-        "name": "NontonAnimeIDProvider",
-        "internalName": "NontonAnimeIDProvider",
-        "authors": [
-            "Hexated",
-            "Tama Kun"
-        ],
-        "fileSize": 24663,
-        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
-        "language": "id",
-        "tvTypes": [
-            "AnimeMovie",
-            "Anime",
-            "OVA"
-        ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=s13.nontonanimeid.boats&sz=%size%",
-        "apiVersion": 1,
-        "fileHash": "sha256-ba400d30e746f300c5c9755bcf16ba0868b43f96561877799cbd70ec34a6dd5a"
-    },
-    {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Otakudesu.cs3",
         "status": 3,
         "version": 6,
@@ -174,27 +152,5 @@
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.host&sz=%size%",
         "apiVersion": 1,
         "fileHash": "sha256-2b6b279119d74865992571cce59d44e945fd364a6d180351d0db853af8fdf9b4"
-    },
-    {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Sokuja.cs3",
-        "status": 1,
-        "version": 7,
-        "name": "Sokuja",
-        "internalName": "Sokuja",
-        "authors": [
-            "Tama Kun",
-            "ExtremeBoy"
-        ],
-        "fileSize": 25002,
-        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
-        "language": "id",
-        "tvTypes": [
-            "AnimeMovie",
-            "OVA",
-            "Anime"
-        ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://x7.sokuja.uk&sz=%size%",
-        "apiVersion": 1,
-        "fileHash": "sha256-fc6f56ea720222db96cb8a2ce047fc189e4fcd2af063d5a71fbfcbd9d43210c1"
     }
 ]
