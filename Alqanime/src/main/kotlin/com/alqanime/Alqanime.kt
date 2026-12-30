@@ -72,8 +72,9 @@ class Alqanime : MainAPI() {
                 "div.listupd:not(.popularslider) article.bs, " +
                     "div.listupd:not(.popularslider) .bs, " +
                     "div.listupd:not(.popularslider) .bsx, " +
-                    "article.bs, .listupd article, .listupd .bsx"
-            ).distinctBy { it.selectFirst("a[href]")?.attr("href") }
+                    "article.bs, .listupd article, .listupd .bsx, " +
+                    ".egghead"
+            ).distinctBy { it.selectFirst("a[href]")?.attr("href") ?: it.parent()?.selectFirst("a[href]")?.attr("href") }
                 .mapNotNull { it.toSearchResult() }
         }.getOrDefault(emptyList())
 
@@ -81,11 +82,18 @@ class Alqanime : MainAPI() {
     }
 
     private fun Element.toSearchResult(): AnimeSearchResponse? {
-        val anchor = selectFirst("a[href]") ?: return null
+        // Current Alqanime theme uses .egghead/.eggtitle/.eggepisode cards.
+        // The clickable link can wrap .egghead or sit beside it in the parent.
+        val cardParent = parent()
+        val anchor = selectFirst("a[href]")
+            ?: cardParent?.takeIf { it.tagName() == "a" && it.hasAttr("href") }
+            ?: cardParent?.selectFirst("a[href]")
+            ?: cardParent?.parent()?.selectFirst("a[href]")
+            ?: return null
         val href = fixUrlNull(anchor.attr("href")) ?: return null
 
         val title = selectFirst(
-            ".ntitle, .tt, .title, .bsx .tt, .limit .tt, h2, h3"
+            ".eggtitle, .ntitle, .tt, .title, .bsx .tt, .limit .tt, h2, h3"
         )?.text()?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: anchor.attr("title").trim()
@@ -100,8 +108,8 @@ class Alqanime : MainAPI() {
             ?: return null
 
         val image = selectFirst(
-            ".limit img, .poster img, .bsx img, img"
-        )
+            ".egghead img, .limit img, .poster img, .bsx img, img"
+        ) ?: anchor.selectFirst("img") ?: cardParent?.selectFirst("img")
         val posterUrl = image?.let {
             val raw = listOf("data-src", "data-lazy-src", "data-original", "src")
                 .firstNotNullOfOrNull { attribute ->
@@ -117,7 +125,8 @@ class Alqanime : MainAPI() {
         }
 
         val typeText = selectFirst(".typez, .type, .typename")?.text()?.trim() ?: ""
-        val epNum = (anchor.attr("title") + " " + text())
+        val episodeText = selectFirst(".eggepisode")?.text()?.trim().orEmpty()
+        val epNum = (anchor.attr("title") + " " + episodeText + " " + text())
             .let {
                 Regex("Episode\\s*\\(?([0-9]+)\\)?", RegexOption.IGNORE_CASE)
                     .find(it)?.groupValues?.getOrNull(1)?.toIntOrNull()
@@ -132,8 +141,15 @@ class Alqanime : MainAPI() {
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
-        val document = app.get("$mainUrl/?s=$query", headers = commonHeaders).document
-        return document.select("article.bs").mapNotNull { it.toSearchResult() }
+        val document = app.get(
+            "$mainUrl/?s=$query",
+            headers = commonHeaders,
+            referer = "$mainUrl/",
+            timeout = 20000L
+        ).document
+        return document.select("article.bs, .listupd article, .listupd .bsx, .egghead")
+            .mapNotNull { it.toSearchResult() }
+            .distinctBy { it.url }
     }
 
     override suspend fun load(url: String): LoadResponse? {
