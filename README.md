@@ -89,7 +89,7 @@ GitHub Actions builds the `.cs3` packages and publishes them, along with the rep
 
 ## 💜 Credits & third-party licenses
 
-This repository is an independent collection of CloudStream providers, built by adapting and maintaining code from other open-source extension projects. The credits below document the upstream projects that this repository's provider code comes from.
+Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https://github.com/HatsuneMikuUwU/AnimeX). That project is the origin of this repository; the current repository has since been maintained and expanded with additional providers and adaptations. The credits below also document the upstream projects that individual provider code comes from.
 
 ### ✨ Nonton Indo
 
