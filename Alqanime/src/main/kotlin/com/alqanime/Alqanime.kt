@@ -144,7 +144,6 @@ class Alqanime : MainAPI() {
             "$mainUrl/?s=$query",
             headers = commonHeaders,
             referer = "$mainUrl/",
-            interceptor = cloudflareKiller,
             timeout = 20000L
         ).document
         return document.select("article.bs, .listupd article, .listupd .bsx, .egghead")
