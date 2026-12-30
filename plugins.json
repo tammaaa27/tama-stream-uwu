@@ -9,7 +9,7 @@
             "Miku"
         ],
         "description": "Alqanime \u2014 Streaming Anime, Donghua Subtitle Indonesia",
-        "fileSize": 95354,
+        "fileSize": 95279,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -19,7 +19,7 @@
         ],
         "iconUrl": "https://cloudstream.zvlz.my.id/icon/alqanime.png",
         "apiVersion": 1,
-        "fileHash": "sha256-670a7e4467e779e39bc23eeab72b1d926467311ebfe1c211ff06915f71a7bddd"
+        "fileHash": "sha256-d0067ae5b872532f52862579c6b79b37ce076fdc855adc78402c216422a8c3d9"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
