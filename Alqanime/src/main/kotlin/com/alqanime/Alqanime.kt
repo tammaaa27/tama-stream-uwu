@@ -76,7 +76,14 @@ class Alqanime : MainAPI() {
             interceptor = cfKiller,
             timeout = 30L
         ).document
-        val home = document.select("div.listupd:not(.popularslider) article.bs")
+        // Support both the older AnimeBatch markup and newer card wrappers.
+        val cards = document.select(
+            "div.listupd:not(.popularslider) article.bs, " +
+                "div.listupd:not(.popularslider) .bsx, " +
+                "div.listupd:not(.popularslider) .bs, " +
+                "div.listupd:not(.popularslider) article"
+        )
+        val home = cards
             .mapNotNull { it.toSearchResult() }
             .distinctBy { it.url }
         val hasNext = document.selectFirst("a.next.page-numbers") != null || home.size >= 12
@@ -87,12 +94,17 @@ class Alqanime : MainAPI() {
     private fun Element.toSearchResult(): AnimeSearchResponse? {
         val link = selectFirst("a") ?: return null
         val href = fixUrlNull(link.attr("href")) ?: return null
-        val title = selectFirst(".ntitle, .eggtitle, h2[itemprop=headline]")?.text()?.trim()
+        val title = selectFirst(
+            ".ntitle, .eggtitle, h2[itemprop=headline], .tt, .tt h2, .tt a, .title, h2, h3"
+        )?.text()?.trim()
             ?.takeIf { it.isNotBlank() }
             ?: link.attr("title").trim().takeIf { it.isNotBlank() }
+            ?: link.text().trim().takeIf { it.isNotBlank() }
             ?: return null
         val posterUrl = selectFirst("img")?.imageUrl()
-        val typeText = selectFirst(".typez, .eggtype")?.text()?.trim() ?: ""
+        val typeText = selectFirst(".typez, .eggtype, .type")?.text()?.trim()
+            ?: selectFirst(".status")?.text()?.trim()
+            ?: ""
         val epNum = link.attr("title")
             .let {
                 Regex("Episode\\s*\\((\\d+)\\)", RegexOption.IGNORE_CASE)
@@ -119,7 +131,9 @@ class Alqanime : MainAPI() {
             interceptor = cfKiller,
             timeout = 30L
         ).document
-        return document.select("article.bs").mapNotNull { it.toSearchResult() }.distinctBy { it.url }
+        return document.select(
+            "article.bs, .bsx, .bs, .listupd article, .listupd .bsx, .listupd .bs"
+        ).mapNotNull { it.toSearchResult() }.distinctBy { it.url }
     }
 
     override suspend fun load(url: String): LoadResponse? {
