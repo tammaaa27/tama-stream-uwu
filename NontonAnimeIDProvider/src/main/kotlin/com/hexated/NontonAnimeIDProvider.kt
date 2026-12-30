@@ -48,7 +48,6 @@ class NontonAnimeIDProvider : MainAPI() {
 
     override val mainPage = mainPageOf(
         "" to "Latest Update",
-        "ongoing-list/" to " Ongoing List",
         "popular-series/" to "Popular Series",
     )
 
