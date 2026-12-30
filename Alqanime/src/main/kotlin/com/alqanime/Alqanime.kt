@@ -63,9 +63,17 @@ class Alqanime : MainAPI() {
                 request.data.format(page),
                 headers = commonHeaders,
                 referer = mainUrl,
-                timeout = 15000L
+                timeout = 20000L
             ).document
-            document.select("div.listupd:not(.popularslider) article.bs")
+
+            // Alqanime has changed its listing markup over time. Support both the
+            // original Madara-style cards and the newer listing card containers.
+            document.select(
+                "div.listupd:not(.popularslider) article.bs, " +
+                    "div.listupd:not(.popularslider) .bs, " +
+                    "div.listupd:not(.popularslider) .bsx, " +
+                    "article.bs, .listupd article, .listupd .bsx"
+            ).distinctBy { it.selectFirst("a[href]")?.attr("href") }
                 .mapNotNull { it.toSearchResult() }
         }.getOrDefault(emptyList())
 
@@ -73,16 +81,49 @@ class Alqanime : MainAPI() {
     }
 
     private fun Element.toSearchResult(): AnimeSearchResponse? {
-        val href = fixUrlNull(selectFirst("a")?.attr("href")) ?: return null
-        val title = selectFirst(".ntitle")?.text()?.trim() ?: return null
-        val posterUrl = fixUrlNull(selectFirst("img")?.attr("src"))
-        val typeText = selectFirst(".typez")?.text()?.trim() ?: ""
-        val epNum = selectFirst("a")?.attr("title")
-            ?.let {
-                Regex("Episode\\s*\\((\\d+)\\)", RegexOption.IGNORE_CASE)
+        val anchor = selectFirst("a[href]") ?: return null
+        val href = fixUrlNull(anchor.attr("href")) ?: return null
+
+        val title = selectFirst(
+            ".ntitle, .tt, .title, .bsx .tt, .limit .tt, h2, h3"
+        )?.text()?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: anchor.attr("title").trim()
+                .takeIf { it.isNotBlank() }
+                ?.replace(Regex("\\s*Episode\\s*\\(?\\d+\\)?.*", RegexOption.IGNORE_CASE), "")
+                ?.trim()
+            ?: anchor.text().trim()
+                .takeIf { it.isNotBlank() }
+                ?.replace(Regex("\\s*Episode\\s*\\(?\\d+\\)?.*", RegexOption.IGNORE_CASE), "")
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+            ?: return null
+
+        val image = selectFirst(
+            ".limit img, .poster img, .bsx img, img"
+        )
+        val posterUrl = image?.let {
+            val raw = listOf("data-src", "data-lazy-src", "data-original", "src")
+                .firstNotNullOfOrNull { attribute ->
+                    it.attr(attribute).trim().takeIf { value ->
+                        value.isNotBlank() && !value.startsWith("data:", true)
+                    }
+                }
+            fixUrlNull(raw)
+                ?: it.attr("srcset").ifBlank { it.attr("data-srcset") }
+                    .substringBefore(",").substringBefore(" ").trim()
+                    .takeIf { value -> value.isNotBlank() }
+                    ?.let(::fixUrlNull)
+        }
+
+        val typeText = selectFirst(".typez, .type, .typename")?.text()?.trim() ?: ""
+        val epNum = (anchor.attr("title") + " " + text())
+            .let {
+                Regex("Episode\\s*\\(?([0-9]+)\\)?", RegexOption.IGNORE_CASE)
                     .find(it)?.groupValues?.getOrNull(1)?.toIntOrNull()
             }
-        val rating = selectFirst("div.numscore")?.text()?.trim()
+        val rating = selectFirst("div.numscore, .numscore, .score")?.text()?.trim()
+
         return newAnimeSearchResponse(title, href, getType(typeText)) {
             this.posterUrl = posterUrl
             addDubStatus("Sub Indo", epNum)
