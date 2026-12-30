@@ -1,25 +1,26 @@
 [
     {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Alqanime.cs3",
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/AnimeIndo.cs3",
         "status": 1,
-        "version": 7,
-        "name": "Alqanime",
-        "internalName": "Alqanime",
+        "version": 2,
+        "name": "AnimeIndo",
+        "internalName": "AnimeIndo",
         "authors": [
-            "Miku"
+            "ExtremeBoyGG"
         ],
-        "description": "Alqanime \u2014 Streaming Anime, Donghua Subtitle Indonesia",
-        "fileSize": 95240,
+        "description": "AnimeIndo \u2014 Streaming Anime Subtitle Indonesia",
+        "fileSize": 23376,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
             "AnimeMovie",
             "OVA",
-            "Anime"
+            "Anime",
+            "Movie"
         ],
-        "iconUrl": "https://cloudstream.zvlz.my.id/icon/alqanime.png",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=anime-indo.lol&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-3bbe231fcf2755633037d1514ea8aba3cec72f5b4942e1ec6b4dbecb948a5a38"
+        "fileHash": "sha256-db216cbacb44f60874b012e0c49d1c91fe2158a4cc8723831b194e14c647b2c7"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
