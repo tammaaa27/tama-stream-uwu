@@ -119,16 +119,16 @@ class Dutamovie21 : MainAPI() {
             .filterNot { it.url == url }
 
         return if (tvType == TvType.TvSeries) {
-            val episodes = document.select("div.vid-episodes a, div.gmr-listseries a, .episodes a").mapNotNull { episode ->
-                val href = fixUrlNull(episode.attr("href")) ?: return@mapNotNull null
-                val rawTitle = episode.attr("title").ifBlank { episode.text() }.trim()
+            val episodes = document.select("div.vid-episodes a, div.gmr-listseries a, .episodes a").mapNotNull { episodeElement ->
+                val href = fixUrlNull(episodeElement.attr("href")) ?: return@mapNotNull null
+                val rawTitle = episodeElement.attr("title").ifBlank { episodeElement.text() }.trim()
                 val number = Regex("(?i)(?:episode|eps?)\\s*(\\d+)").find(rawTitle)?.groupValues?.getOrNull(1)?.toIntOrNull()
                 newEpisode(href) {
                     name = rawTitle.ifBlank { number?.let { "Episode $it" } ?: "Episode" }
-                    episode = number
+                    this.episode = number
                     posterUrl = poster
                 }
-            }.distinctBy { it.url }
+            }
 
             newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
                 posterUrl = poster
