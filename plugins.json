@@ -161,7 +161,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 25069,
+        "fileSize": 25002,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -171,6 +171,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://x7.sokuja.uk&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-0de9bfe4ed5215920d3bdcacfbe7d073323626d2b42c009594135f1227b07525"
+        "fileHash": "sha256-fc6f56ea720222db96cb8a2ce047fc189e4fcd2af063d5a71fbfcbd9d43210c1"
     }
 ]
