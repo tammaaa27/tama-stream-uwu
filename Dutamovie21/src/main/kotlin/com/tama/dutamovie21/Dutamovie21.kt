@@ -51,11 +51,20 @@ class Dutamovie21 : MainAPI() {
         return newHomePageResponse(request.name, items.distinctBy { it.url })
     }
 
+    // Some DutaMovie21 cards prepend the WordPress accessibility label
+    // "Permalink ke:" to the anchor text. Remove it before exposing titles.
+    private fun cleanTitle(value: String): String = value
+        .replace(Regex("(?i)^\\s*permalink\\s+ke\\s*:\\s*"), "")
+        .trim()
+
     private fun Element.toSearchResult(): SearchResponse? {
         val titleElement = selectFirst("h2.entry-title a, h3 a, a[title]")
-        val title = titleElement?.text()?.trim()?.ifBlank { titleElement.attr("title").trim() }
-            ?: selectFirst("h2.entry-title, h3, .entry-title")?.text()?.trim()
-            ?: return null
+        val title = cleanTitle(
+            titleElement?.attr("title")?.trim()?.takeIf { it.isNotBlank() }
+                ?: titleElement?.text()?.trim().orEmpty().ifBlank {
+                    selectFirst("h2.entry-title, h3, .entry-title")?.text().orEmpty()
+                }
+        ).ifBlank { return null }
         val href = fixUrlNull(titleElement?.attr("href") ?: selectFirst("a[href]")?.attr("href")) ?: return null
         val posterElement = selectFirst("a img, img")
         val poster = fixUrlNull(
@@ -100,7 +109,9 @@ class Dutamovie21 : MainAPI() {
         val document = response.document
         val baseUrl = getBaseUrl(response.url)
 
-        val title = document.selectFirst("h1.entry-title, h1")?.text()?.trim().orEmpty()
+        val title = cleanTitle(
+            document.selectFirst("h1.entry-title, h1")?.text().orEmpty()
+        )
         val poster = fixUrlNull(
             document.selectFirst("figure.pull-left img, .poster img, .content-thumbnail img, meta[property=og:image]")?.let {
                 if (it.tagName() == "meta") it.attr("content") else
