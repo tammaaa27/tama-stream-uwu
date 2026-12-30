@@ -1,0 +1,10 @@
+version = 6
+
+cloudstream {
+    language = "id"
+    description = "Alqanime — Anime & Donghua Subtitle Indonesia"
+    authors = listOf("Tama Kun", "Miku")
+    status = 1
+    tvTypes = listOf("AnimeMovie", "OVA", "Anime")
+    iconUrl = "https://www.google.com/s2/favicons?domain=alqanime.net&sz=%size%"
+}
