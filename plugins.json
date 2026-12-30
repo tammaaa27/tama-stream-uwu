@@ -1,28 +1,5 @@
 [
     {
-        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Alqanime.cs3",
-        "status": 1,
-        "version": 7,
-        "name": "Alqanime",
-        "internalName": "Alqanime",
-        "authors": [
-            "Tama Kun",
-            "Miku"
-        ],
-        "description": "Alqanime \u2014 Anime & Donghua Subtitle Indonesia",
-        "fileSize": 95854,
-        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
-        "language": "id",
-        "tvTypes": [
-            "AnimeMovie",
-            "OVA",
-            "Anime"
-        ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=alqanime.net&sz=%size%",
-        "apiVersion": 1,
-        "fileHash": "sha256-a9a5ff99fc7113821a9273ce5b5f85086a331e58bf639aa1ac64593501628da9"
-    },
-    {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Dutamovie21.cs3",
         "status": 1,
         "version": 1,
