@@ -1,6 +1,7 @@
 package com.alqanime
 
 import android.util.Base64
+import android.util.Log
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.LoadResponse.Companion.addActors
@@ -31,6 +32,22 @@ class Alqanime : MainAPI() {
     )
 
     private val cfKiller = CloudflareKiller()
+
+    private fun logSiteResponse(action: String, response: com.lagradost.nicehttp.Response) {
+        val body = response.text
+        val challenge = response.headers["cf-mitigated"].equals("challenge", true) ||
+            body.contains("Just a moment", true) ||
+            body.contains("Verify you are human", true) ||
+            body.contains("memverifikasi permintaan", true) ||
+            body.contains("challenge-platform", true)
+        Log.w(
+            "Alqanime",
+            "$action status=${response.code} url=${response.url} " +
+                "server=${response.headers["server"]} " +
+                "cfMitigated=${response.headers["cf-mitigated"]} " +
+                "challenge=$challenge htmlLength=${body.length}"
+        )
+    }
 
     companion object {
         fun getType(t: String): TvType = when {
@@ -72,12 +89,14 @@ class Alqanime : MainAPI() {
         // Alqanime's Advanced Search uses the base URL for page 1;
         // /page/1/ is not a valid first-page route on the current site.
         val url = request.data.format(page).replace("/page/1/", "/")
-        val document = app.get(
+        val response = app.get(
             url,
             headers = siteHeaders,
             interceptor = cfKiller,
             timeout = 30L
-        ).document
+        )
+        logSiteResponse("homepage", response)
+        val document = response.document
         // Support both the older AnimeBatch markup and newer card wrappers.
         val cards = document.select(
             "div.listupd:not(.popularslider) article.bs, " +
@@ -128,12 +147,14 @@ class Alqanime : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val encodedQuery = URLEncoder.encode(query, "UTF-8")
-        val document = app.get(
+        val response = app.get(
             "$mainUrl/?s=$encodedQuery",
             headers = siteHeaders,
             interceptor = cfKiller,
             timeout = 30L
-        ).document
+        )
+        logSiteResponse("search", response)
+        val document = response.document
         return document.select(
             "article.bs, .bsx, .bs, .listupd article, .listupd .bsx, .listupd .bs"
         ).mapNotNull { it.toSearchResult() }.distinctBy { it.url }
