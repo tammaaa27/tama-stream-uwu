@@ -10,7 +10,7 @@
             "Asm0d3usX"
         ],
         "description": "Dutamovie21 - Indonesian movies and TV series",
-        "fileSize": 19245,
+        "fileSize": 19243,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -21,7 +21,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dutamovie21.stream&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-b81ce56fec2f571d31a1b8b515f9fb3cd99ef7dbc068c3d0b67ec376c6d38fbe"
+        "fileHash": "sha256-405589e8be8ea6310fc3222f0784ea3e80cbb7ff7f026aeb4d86fd40e1d4c1a4"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
