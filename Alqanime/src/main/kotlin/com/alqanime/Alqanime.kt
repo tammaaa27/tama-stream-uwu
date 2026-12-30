@@ -3,7 +3,6 @@ package com.alqanime
 import android.util.Base64
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.*
-import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.LoadResponse.Companion.addActors
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.cloudstream3.LoadResponse.Companion.addAniListId
@@ -43,8 +42,6 @@ class Alqanime : MainAPI() {
         }
     }
 
-    private val cloudflareKiller = CloudflareKiller()
-
     private val commonHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -65,7 +62,6 @@ class Alqanime : MainAPI() {
                 request.data.format(page),
                 headers = commonHeaders,
                 referer = mainUrl,
-                interceptor = cloudflareKiller,
                 timeout = 20000L
             ).document
 
