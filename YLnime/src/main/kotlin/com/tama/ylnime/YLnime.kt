@@ -117,7 +117,7 @@ class YLnime : MainAPI() {
 
     private fun parseStreams(html: String, referer: String): List<ExtractorLink> {
         val found = mutableListOf<ExtractorLink>()
-        val match = Regex("""const\\s+streams\\s*=\\s*(\\[[\\s\\S]*?\\]);""").find(html) ?: return found
+        val match = Regex("""const\s+streams\s*=\s*(\[[\s\S]*?\]);""").find(html) ?: return found
         try {
             val array = JSONArray(match.groupValues[1])
             for (i in 0 until array.length()) {
