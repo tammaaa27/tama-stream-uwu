@@ -96,7 +96,7 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 
 - **Upstream:** [ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)
 - **Source revision:** `919b34bcc6df0d7a06186abc21467c7469697c9a` (existing providers)
-- **Included providers:** Kuramanime, Kuronime, Otakudesu, Sokuja, Idlix, LK21, MovieBox
+- **Included providers:** Kuramanime, Kuronime, Otakudesu, Idlix, LK21, MovieBox
 - **Original author/copyright notice:** ExtremeBoy / ExtremeBoyGG
 - **License:** MIT
 - Some provider base URLs and module metadata have been adapted for the domains used by Tama Stream UwU.
