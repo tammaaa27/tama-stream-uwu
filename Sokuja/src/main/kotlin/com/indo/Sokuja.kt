@@ -29,7 +29,6 @@ class Sokuja : MainAPI() {
         "$mainUrl/?page=" to "Update Terbaru",
         "$mainUrl/anime/?status=ongoing&order=update&page=" to "Sedang Tayang (Ongoing)",
         "$mainUrl/anime/?order=update&page=" to "Anime Terbaru",
-        "$mainUrl/anime/?status=completed&order=update&page=" to "Tamat (Completed)",
         "$mainUrl/anime/?type=movie&order=update&page=" to "Anime Movie"
     )
 
