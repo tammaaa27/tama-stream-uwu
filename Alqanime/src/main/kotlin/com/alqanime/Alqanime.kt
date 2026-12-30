@@ -57,7 +57,6 @@ class Alqanime : MainAPI() {
         "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
         "$mainUrl/advanced-search/page/%d/?status=completed&order=update" to "Complete",
         "$mainUrl/advanced-search/page/%d/?type[]=movie&order=update" to "Movie",
-        "$mainUrl/tag/donghua/page/%d/" to "Donghua"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
