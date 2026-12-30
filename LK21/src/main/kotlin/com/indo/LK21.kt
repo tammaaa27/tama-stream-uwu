@@ -11,15 +11,15 @@ import org.json.JSONObject
 import org.jsoup.nodes.Element
 
 class LK21 : MainAPI() {
-    override var mainUrl = "https://tv9.nontondrama.my"
+    override var mainUrl = "https://tv1.nontondrama.vip"
     override var name = "LK21"
     override val hasMainPage = true
     override var lang = "id"
     override val hasDownloadSupport = true
     override val supportedTypes = setOf(TvType.TvSeries, TvType.Movie)
 
-    private val movieUrl = "https://tv12.lk21official.cc"
-    private val seriesUrl = "https://tv9.nontondrama.my"
+    private val movieUrl = "https://tv1.nontondrama.vip"
+    private val seriesUrl = "https://tv1.nontondrama.vip"
 
     private val defaultHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
@@ -46,7 +46,7 @@ class LK21 : MainAPI() {
             "${request.data}/page/$page"
         }
 
-        val isMovieReq = request.data.contains("lk21official")
+        val isMovieReq = request.data.contains("d21.team")
         val reqHeaders = mapOf(
             "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
             "Referer" to if (isMovieReq) "$movieUrl/" else "$seriesUrl/"
@@ -134,7 +134,7 @@ class LK21 : MainAPI() {
         val isSeries = when (forceMovie) {
             true -> false
             false -> true
-            null -> element.selectFirst("span.episode") != null || rawHref.contains("nontondrama") || (!rawHref.contains("lk21official") && element.selectFirst(".duration:contains(S.)") != null)
+            null -> element.selectFirst("span.episode") != null || rawHref.contains("nontondrama") || (!rawHref.contains("d21.team") && element.selectFirst(".duration:contains(S.)") != null)
         }
 
         val base = if (isSeries) seriesUrl else movieUrl
@@ -170,7 +170,7 @@ class LK21 : MainAPI() {
     }
 
     override suspend fun load(url: String): LoadResponse {
-        val isMovieUrl = url.contains("lk21official")
+        val isMovieUrl = url.contains("d21.team")
         val reqHeaders = mapOf(
             "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
             "Referer" to if (isMovieUrl) "$movieUrl/" else "$seriesUrl/"
@@ -439,7 +439,7 @@ class LK21 : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val isMovieData = data.contains("lk21official")
+        val isMovieData = data.contains("d21.team")
         val reqHeaders = mapOf(
             "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
             "Referer" to if (isMovieData) "$movieUrl/" else "$seriesUrl/"
