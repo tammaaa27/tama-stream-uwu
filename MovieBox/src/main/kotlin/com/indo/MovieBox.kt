@@ -112,6 +112,18 @@ class MovieBox : MainAPI() {
         else -> TvType.Movie
     }
 
+    // MovieBox sometimes returns an app-upgrade promo MP4 as if it were the movie.
+    // These URLs are known placeholder/deprecation clips and must never be exposed as streams.
+    private fun isUpgradePlaceholder(url: String): Boolean {
+        val lower = url.lowercase()
+        return lower.contains("notice.mp4") ||
+            (lower.contains("macdn.aoneroom.com") && lower.contains("/other/")) ||
+            lower.contains("1c7de0bd3393702d9191801f15f88f8d") ||
+            lower.contains("9a0461bc39da389663bf3dbb17091d3f") ||
+            lower.contains("80da52722ee7de7a4303290af6783424") ||
+            lower.contains("b164fbfb4347792950bdfbfb563d39d9")
+    }
+
     private fun toInt(v: Any?): Int? = when (v) {
         is Int -> v
         is Long -> v.toInt()
@@ -389,6 +401,7 @@ class MovieBox : MainAPI() {
                 var dubFound = false
                 all.forEach { item ->
                     val u = item["url"]?.toString()?.takeIf { it.startsWith("http") } ?: return@forEach
+                    if (isUpgradePlaceholder(u)) return@forEach
                     val res = item["resolutions"]?.toString()
 
                     val label = if (dubs.isNotEmpty()) "$dubName ${res ?: "Auto"}" else "${res ?: "Auto"}"
