@@ -8,6 +8,7 @@ import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.cloudstream3.LoadResponse.Companion.addAniListId
 import com.lagradost.cloudstream3.LoadResponse.Companion.addKitsuId
 import com.lagradost.cloudstream3.LoadResponse.Companion.addMalId
+import com.lagradost.cloudstream3.network.CloudflareKiller
 import com.lagradost.cloudstream3.utils.*
 import kotlinx.coroutines.CancellationException
 import org.json.JSONArray
@@ -29,6 +30,8 @@ class Alqanime : MainAPI() {
         TvType.OVA
     )
 
+    private val cfKiller = CloudflareKiller()
+
     companion object {
         fun getType(t: String): TvType = when {
             t.contains("Movie", true) -> TvType.AnimeMovie
@@ -43,6 +46,13 @@ class Alqanime : MainAPI() {
         }
     }
 
+    // Omit User-Agent here so CloudflareKiller keeps the WebView UA matched to cf_clearance.
+    private val siteHeaders = mapOf(
+        "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language" to "id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer" to "$mainUrl/"
+    )
+
     private val commonHeaders = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
@@ -51,7 +61,7 @@ class Alqanime : MainAPI() {
     )
 
     override val mainPage = mainPageOf(
-        "$mainUrl/page/%d/" to "Latest Releases",
+        "$mainUrl/advanced-search/page/%d/?order=update" to "Latest Releases",
         "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
         "$mainUrl/advanced-search/page/%d/?status=completed&order=update" to "Complete",
         "$mainUrl/advanced-search/page/%d/?type[]=movie&order=update" to "Movie",
@@ -59,31 +69,40 @@ class Alqanime : MainAPI() {
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val home = runCatching {
-            val document = app.get(
-                request.data.format(page),
-                headers = commonHeaders,
-                referer = mainUrl,
-                timeout = 15000L
-            ).document
-            document.select("div.listupd:not(.popularslider) article.bs")
-                .mapNotNull { it.toSearchResult() }
-                .distinctBy { it.url }
-        }.getOrDefault(emptyList())
+        val url = request.data.format(page)
+        val document = app.get(
+            url,
+            headers = siteHeaders,
+            interceptor = cfKiller,
+            timeout = 30L
+        ).document
+        val home = document.select("div.listupd:not(.popularslider) article.bs")
+            .mapNotNull { it.toSearchResult() }
+            .distinctBy { it.url }
+        val hasNext = document.selectFirst("a.next.page-numbers") != null || home.size >= 12
 
-        return newHomePageResponse(request.name, home)
+        return newHomePageResponse(HomePageList(request.name, home), hasNext = hasNext)
     }
 
     private fun Element.toSearchResult(): AnimeSearchResponse? {
-        val href = fixUrlNull(selectFirst("a")?.attr("href")) ?: return null
-        val title = selectFirst(".ntitle")?.text()?.trim() ?: return null
-        val posterUrl = fixUrlNull(selectFirst("img")?.attr("src"))
-        val typeText = selectFirst(".typez")?.text()?.trim() ?: ""
-        val epNum = selectFirst("a")?.attr("title")
-            ?.let {
+        val link = selectFirst("a") ?: return null
+        val href = fixUrlNull(link.attr("href")) ?: return null
+        val title = selectFirst(".ntitle, .eggtitle, h2[itemprop=headline]")?.text()?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: link.attr("title").trim().takeIf { it.isNotBlank() }
+            ?: return null
+        val posterUrl = selectFirst("img")?.imageUrl()
+        val typeText = selectFirst(".typez, .eggtype")?.text()?.trim() ?: ""
+        val epNum = link.attr("title")
+            .let {
                 Regex("Episode\\s*\\((\\d+)\\)", RegexOption.IGNORE_CASE)
                     .find(it)?.groupValues?.getOrNull(1)?.toIntOrNull()
             }
+            ?: selectFirst(".eggepisode")?.text()
+                ?.let {
+                    Regex("Eps\\s*(\\d+)", RegexOption.IGNORE_CASE)
+                        .find(it)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                }
         val rating = selectFirst("div.numscore")?.text()?.trim()
         return newAnimeSearchResponse(title, href, getType(typeText)) {
             this.posterUrl = posterUrl
@@ -94,12 +113,22 @@ class Alqanime : MainAPI() {
 
     override suspend fun search(query: String): List<SearchResponse> {
         val encodedQuery = URLEncoder.encode(query, "UTF-8")
-        val document = app.get("$mainUrl/?s=$encodedQuery", headers = commonHeaders).document
+        val document = app.get(
+            "$mainUrl/?s=$encodedQuery",
+            headers = siteHeaders,
+            interceptor = cfKiller,
+            timeout = 30L
+        ).document
         return document.select("article.bs").mapNotNull { it.toSearchResult() }.distinctBy { it.url }
     }
 
     override suspend fun load(url: String): LoadResponse? {
-        val document = app.get(url, headers = commonHeaders).document
+        val document = app.get(
+            url,
+            headers = siteHeaders,
+            interceptor = cfKiller,
+            timeout = 30L
+        ).document
 
         val rawTitle = document.selectFirst("h1.entry-title")?.text()?.trim() ?: return null
         val title = rawTitle
