@@ -65,11 +65,13 @@ class Alqanime : MainAPI() {
         "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
         "$mainUrl/advanced-search/page/%d/?status=completed&order=update" to "Complete",
         "$mainUrl/advanced-search/page/%d/?type[]=movie&order=update" to "Movie",
-        "$mainUrl/tag/donghua/page/%d/" to "Donghua"
+        "$mainUrl/advanced-search/page/%d/?type[]=donghua&order=update" to "Donghua"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val url = request.data.format(page)
+        // Alqanime's Advanced Search uses the base URL for page 1;
+        // /page/1/ is not a valid first-page route on the current site.
+        val url = request.data.format(page).replace("/page/1/", "/")
         val document = app.get(
             url,
             headers = siteHeaders,
@@ -81,7 +83,8 @@ class Alqanime : MainAPI() {
             "div.listupd:not(.popularslider) article.bs, " +
                 "div.listupd:not(.popularslider) .bsx, " +
                 "div.listupd:not(.popularslider) .bs, " +
-                "div.listupd:not(.popularslider) article"
+                "div.listupd:not(.popularslider) article, " +
+                "article.bs, .bsx, .listupd .bs, .listupd .bsx, .bs"
         )
         val home = cards
             .mapNotNull { it.toSearchResult() }
