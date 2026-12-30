@@ -32,6 +32,7 @@ Made with 💜 and a little bit of UwU.
 | 🎞️ **Idlix** | 🇮🇩 Indonesia | Movies & series |
 | 🐉 **NontonAnimeID** | 🇮🇩 Indonesia | Anime |
 | 🎬 **Dutamovie21** | 🇮🇩 Indonesia | Movies, TV series & anime |
+| 🎬 **Pusat Film** | 🇮🇩 Indonesia | Movies & TV series |
 
 > 💡 **Heads up:** Provider availability and playback depend on third-party websites, domains, and video hosts. If a source changes its website, an extension may temporarily stop working until it is updated.
 
@@ -112,6 +113,12 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 - **Upstream source:** [Asm0d3usX / CloudX-V2](https://github.com/Asm0d3usX/CloudX-V2)
 - The provider implementation is adapted for `https://dutamovie21.stream/` and maintained in this repository.
 - **License:** MIT. The upstream copyright and license notice is preserved in [LICENSES/CLOUDX-MIT.txt](LICENSES/CLOUDX-MIT.txt).
+
+### 🎬 Pusat Film
+
+- **Upstream source:** [hexated / cloudstream-extensions-hexated](https://github.com/hexated/cloudstream-extensions-hexated)
+- The provider is adapted from the upstream Gomov/Pusatfilm implementation and configured for `https://new3.pusatfilm21info.com/`.
+- Maintained in this repository; homepage routes and parsing may need further adjustment as the website changes.
 
 ### ☁️ Other projects
 
