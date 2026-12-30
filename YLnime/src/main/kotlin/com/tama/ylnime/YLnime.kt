@@ -115,7 +115,7 @@ class YLnime : MainAPI() {
         }
     }
 
-    private fun parseStreams(html: String, referer: String): List<ExtractorLink> {
+    private suspend fun parseStreams(html: String, referer: String): List<ExtractorLink> {
         val found = mutableListOf<ExtractorLink>()
         val match = Regex("""const\s+streams\s*=\s*(\[[\s\S]*?\]);""").find(html) ?: return found
         try {
