@@ -62,7 +62,7 @@ class Alqanime : MainAPI() {
     )
 
     override val mainPage = mainPageOf(
-        "$mainUrl/advanced-search/page/%d/?order=update" to "Latest Releases",
+        "$mainUrl/" to "Latest Releases",
         "$mainUrl/advanced-search/page/%d/?status=ongoing&order=update" to "Ongoing",
         "$mainUrl/advanced-search/page/%d/?status=completed&order=update" to "Complete",
         "$mainUrl/advanced-search/page/%d/?type[]=movie&order=update" to "Movie",
@@ -72,7 +72,11 @@ class Alqanime : MainAPI() {
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
         // Alqanime's Advanced Search uses the base URL for page 1;
         // /page/1/ is not a valid first-page route on the current site.
-        val url = request.data.format(page).replace("/page/1/", "/")
+        val url = if (request.name == "Latest Releases") {
+            if (page <= 1) "$mainUrl/" else "$mainUrl/page/$page/"
+        } else {
+            request.data.format(page).replace("/page/1/", "/")
+        }
         val response = app.get(
             url,
             headers = siteHeaders,
@@ -95,8 +99,11 @@ class Alqanime : MainAPI() {
                 "div.listupd:not(.popularslider) article, " +
                 "article.bs, .bsx, .listupd .bs, .listupd .bsx, .bs"
         )
-        val home = cards
-            .mapNotNull { it.toSearchResult() }
+        val home = (cards.mapNotNull { it.toSearchResult() } +
+            document.select("a[href]").filter { anchor ->
+                anchor.selectFirst("img") != null &&
+                    anchor.attr("href").contains("alqanime.net", true).not().not()
+            }.mapNotNull { it.toSearchResult() })
             .distinctBy { it.url }
         val hasNext = document.selectFirst("a.next.page-numbers") != null || home.size >= 12
 
@@ -151,9 +158,14 @@ class Alqanime : MainAPI() {
             searchBody.contains("challenge-platform", true)
         Log.w("Alqanime", "search status=${response.code} url=${response.url} server=${response.headers["server"]} cfMitigated=${response.headers["cf-mitigated"]} challenge=$searchChallenge htmlLength=${searchBody.length}")
         val document = response.document
-        return document.select(
+        val parsedCards = document.select(
             "article.bs, .bsx, .bs, .listupd article, .listupd .bsx, .listupd .bs"
-        ).mapNotNull { it.toSearchResult() }.distinctBy { it.url }
+        ).mapNotNull { it.toSearchResult() }
+        val fallbackCards = document.select("a[href]").filter { anchor ->
+            anchor.selectFirst("img") != null &&
+                anchor.attr("href").contains("alqanime.net", true)
+        }.mapNotNull { it.toSearchResult() }
+        return (parsedCards + fallbackCards).distinctBy { it.url }
     }
 
     override suspend fun load(url: String): LoadResponse? {
