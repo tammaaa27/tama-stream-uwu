@@ -163,7 +163,7 @@ class Rebahin : MainAPI() {
         val description = doc.selectFirst("meta[property=og:description]")?.attr("content")?.ifBlank { null }
         val year = Regex("\\b20\\d{2}\\b").find(html)?.value?.toIntOrNull()
         val tags = doc.select("a[href*=genre], a[href*=category]").map { it.text() }.filter { it.isNotBlank() }
-        val voteAvg = Regex("\\"voteAverage\\":([0-9.]+)").find(html)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
+        val voteAvg = Regex("\"voteAverage\":([0-9.]+)").find(html)?.groupValues?.getOrNull(1)?.toDoubleOrNull()
         val score = Score.from10(voteAvg)
 
         return if (url.contains("/tv/")) {
@@ -204,7 +204,7 @@ class Rebahin : MainAPI() {
     ): Boolean {
         val html = app.get(data).text
         val normalized = html.replace("\\\\\"", "\\"")
-        val sourcePattern = Regex("\\"(?:playbackUrl|url|file)\\":\\"([^\\"]+)\\"")
+        val sourcePattern = Regex("\"(?:playbackUrl|url|file)\":\"([^\"]+)\"")
         sourcePattern.findAll(normalized).forEach { match ->
             val videoUrl = match.groupValues[1].replace("\\/", "/")
             if (videoUrl.startsWith("http")) {
