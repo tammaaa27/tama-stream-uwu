@@ -203,7 +203,7 @@ class Rebahin : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val html = app.get(data).text
-        val normalized = html.replace("\\\\\"", "\\"")
+        val normalized = (app.get(data).text ?: return true).replace("\\\"", "\"")
         val sourcePattern = Regex("\"(?:playbackUrl|url|file)\":\"([^\"]+)\"")
         sourcePattern.findAll(normalized).forEach { match ->
             val videoUrl = match.groupValues[1].replace("\\/", "/")
