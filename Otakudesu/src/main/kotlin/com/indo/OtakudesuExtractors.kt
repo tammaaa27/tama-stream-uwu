@@ -105,7 +105,7 @@ class Filedon : ExtractorApi() {
             ?: Qualities.Unknown.value
 
         callback.invoke(
-            newExtractorLink(name, name, streamUrl) {
+            newExtractorLink(name, "$name (${slug.takeLast(5)})", streamUrl) {
                 this.referer = embedUrl
                 this.quality = quality
                 this.type = if (hls != null) ExtractorLinkType.M3U8 else ExtractorLinkType.VIDEO
