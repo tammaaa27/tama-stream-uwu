@@ -57,11 +57,42 @@ class Filedon : ExtractorApi() {
         val slug = Regex("/(?:view|embed|d|f)/([A-Za-z0-9]+)").find(url)?.groupValues?.getOrNull(1)
             ?: url.trimEnd('/').substringAfterLast('/').ifBlank { return }
 
-        // Halaman /embed/{slug} menyimpan URL stream (presigned R2) di props "url"
         val embedUrl = "$mainUrl/embed/$slug"
         val doc = app.get(embedUrl).document
         val raw = doc.selectFirst("[data-page]")?.attr("data-page") ?: return
         val props = (tryParseJson<Map<String, Any?>>(raw)?.get("props") as? Map<*, *>) ?: return
+
+        // FileDon may expose captions as tracks/subtitles in its page props.
+        // Walk only caption-like collections and ignore video/audio tracks.
+        val emitted = mutableSetOf<String>()
+        fun emitTrack(track: Any?, inheritedCaptionContext: Boolean = false) {
+            when (track) {
+                is Map<*, *> -> {
+                    val kind = (track["kind"] ?: track["type"] ?: "").toString().lowercase()
+                    val captionContext = inheritedCaptionContext ||
+                        kind.contains("caption") || kind.contains("subtitle")
+                    val trackUrl = (track["file"] ?: track["url"] ?: track["src"])?.toString()
+                    if (trackUrl != null && trackUrl.startsWith("http") &&
+                        (captionContext || Regex("""\\.(vtt|srt|ass|ssa)(\\?|$)""", RegexOption.IGNORE_CASE).containsMatchIn(trackUrl)) &&
+                        emitted.add(trackUrl)
+                    ) {
+                        val language = (track["label"] ?: track["srclang"] ?: track["language"] ?: track["lang"])
+                            ?.toString()?.takeIf { it.isNotBlank() } ?: "Unknown"
+                        subtitleCallback(SubtitleFile(language, trackUrl))
+                    }
+                    track.forEach { (key, value) ->
+                        val keyName = key?.toString()?.lowercase().orEmpty()
+                        if (keyName in setOf("subtitles", "subtitle", "captions", "caption", "tracks")) {
+                            emitTrack(value, true)
+                        } else if (value is Map<*, *> || value is List<*>) {
+                            emitTrack(value, captionContext)
+                        }
+                    }
+                }
+                is List<*> -> track.forEach { emitTrack(it, inheritedCaptionContext) }
+            }
+        }
+        emitTrack(props)
 
         val media = props["media"] as? Map<*, *>
         val hls = media?.get("hls_url")?.toString()?.takeIf { it.isNotBlank() }
@@ -69,7 +100,7 @@ class Filedon : ExtractorApi() {
         val streamUrl = hls ?: direct ?: return
 
         val fileName = (props["files"] as? Map<*, *>)?.get("name")?.toString()
-        val quality = Regex("(\\d{3,4})[pP]")
+        val quality = Regex("(\\\\d{3,4})[pP]")
             .find(fileName ?: streamUrl)?.groupValues?.getOrNull(1)?.toIntOrNull()
             ?: Qualities.Unknown.value
 
