@@ -171,9 +171,22 @@ class MovieBox : MainAPI() {
             val types = f.getOrElse(5) { "1,2" }
             val year = if (yearRaw == "now") java.util.Calendar.getInstance().get(java.util.Calendar.YEAR).toString() else yearRaw
             val allowed = types.split(",").mapNotNull { it.trim().toIntOrNull() }.toSet()
-            val body = """{"tabId":$tabId,"classify":"All","country":"$country","genre":"$genre","sort":"$sort","year":"$year","page":$page,"perPage":24}"""
-            toSubjectList(apiPost("/wefeed-h5api-bff/subject/filter", body))
+            val filterPath = "/wefeed-h5api-bff/subject/filter"
+            fun filterBody(filterYear: String) =
+                """{"tabId":$tabId,"classify":"All","country":"$country","genre":"$genre","sort":"$sort","year":"$filterYear","page":$page,"perPage":24}"""
+
+            val yearResults = toSubjectList(apiPost(filterPath, filterBody(year)))
                 .filter { toInt(it["subjectType"]) in allowed }
+
+            // At the start of a new calendar year MovieBox may not have populated
+            // that year's catalogue yet. Keep the home section populated with the
+            // site's hottest movies instead of returning an empty category.
+            if (yearRaw == "now" && yearResults.isEmpty()) {
+                toSubjectList(apiPost(filterPath, filterBody("All")))
+                    .filter { toInt(it["subjectType"]) in allowed }
+            } else {
+                yearResults
+            }
         } else {
             val rankingId = request.data.removePrefix("rank:")
             toSubjectList(apiGetWithToken("/wefeed-h5api-bff/ranking-list/content?id=$rankingId&page=$page&perPage=12"))
