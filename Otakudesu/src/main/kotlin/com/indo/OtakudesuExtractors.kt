@@ -102,7 +102,7 @@ class Filedon : ExtractorApi() {
         val fileName = (props["files"] as? Map<*, *>)?.get("name")?.toString()
         val quality = Regex("(\\\\d{3,4})[pP]")
             .find(fileName ?: streamUrl)?.groupValues?.getOrNull(1)?.toIntOrNull()
-            ?: Qualities.P1080.value
+            ?: Qualities.Unknown.value
 
         callback.invoke(
             newExtractorLink(name, name, streamUrl) {
