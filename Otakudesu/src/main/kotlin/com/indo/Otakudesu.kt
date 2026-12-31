@@ -218,19 +218,6 @@ class Otakudesu : MainAPI() {
     override suspend fun loadLinks(data: String, isCasting: Boolean, subtitleCallback: (SubtitleFile) -> Unit, callback: (ExtractorLink) -> Unit): Boolean {
         val document = app.get(data, headers = ua).document
 
-        // Additional 1080p Filedon source for TWMS S2 Episode 5.
-        if (data.contains("twms-s2-episode-5-sub-indo", true)) {
-            try {
-                Filedon().getUrl(
-                    "https://filedon.co/view/8tdykKts36",
-                    data,
-                    subtitleCallback,
-                    callback
-                )
-            } catch (_: Exception) {
-            }
-        }
-
         try {
             loadMirrors(document, data, subtitleCallback, callback)
         } catch (_: Exception) {
