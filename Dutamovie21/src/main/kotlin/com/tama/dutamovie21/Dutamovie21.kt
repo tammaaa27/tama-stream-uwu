@@ -23,6 +23,7 @@ class Dutamovie21 : MainAPI() {
     )
 
     override val mainPage = mainPageOf(
+        "country/indonesia/page/%d/" to "Indonesia",
         "category/box-office/page/%d/" to "Box Office",
         "category/serial-tv/page/%d/" to "TV Series",
         "action/page/%d/" to "Action",
@@ -38,7 +39,6 @@ class Dutamovie21 : MainAPI() {
         "science-fiction/page/%d/" to "Sci-Fi",
         "thriller/page/%d/" to "Thriller",
         "country/china/page/%d/" to "China",
-        "country/indonesia/page/%d/" to "Indonesia",
         "country/korea/page/%d/" to "Korea",
         "country/philippines/page/%d/" to "Philippines",
         "country/thailand/page/%d/" to "Thailand"
