@@ -33,6 +33,7 @@ Made with 💜 and a little bit of UwU.
 | 🐉 **NontonAnimeID** | 🇮🇩 Indonesia | Anime |
 | 🎬 **Dutamovie21** | 🇮🇩 Indonesia | Movies, TV series & anime |
 | 🎬 **Pusat Film** | 🇮🇩 Indonesia | Movies & TV series |
+| 🎬 **Rebahin** | 🇮🇩 Indonesia | Movies & TV series (development) |
 
 > 💡 **Heads up:** Provider availability and playback depend on third-party websites, domains, and video hosts. If a source changes its website, an extension may temporarily stop working until it is updated.
 
@@ -120,6 +121,14 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 - The provider is adapted from its PusatFilm implementation and configured for `https://new3.pusatfilm21info.com/`.
 - Original provider author/copyright notice: ExtremeBoyGG.
 - The implementation is maintained in this repository.
+
+### 🎬 Rebahin
+
+- **Upstream source:** [ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)
+- The provider is adapted from its Rebahin implementation and configured for `http://74.113.235.215/`.
+- Original provider author/copyright notice: ExtremeBoyGG.
+- The upstream project marks this provider as under development; catalog and playback compatibility should be tested in CloudStream.
+- The applicable MIT license notice is preserved in [LICENSES/NONTON-INDO-MIT.txt](LICENSES/NONTON-INDO-MIT.txt).
 
 ### ☁️ Other projects
 
