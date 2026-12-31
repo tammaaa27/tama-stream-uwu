@@ -62,7 +62,7 @@ open class Gomov : MainAPI() {
             ?: document.selectFirst("[itemprop=description], .description, .plot")?.text()?.trim()
         val tags = document.select(".genres a, .genre a, a[href*='/genre/']").map { it.text() }.filter { it.isNotBlank() }
         val year = Regex("(19|20)\\d{2}").find(document.text())?.value?.toIntOrNull()
-        val rating = document.selectFirst("[itemprop=ratingValue], .rating")?.text()?.trim()?.toRatingInt()
+        val rating = document.selectFirst("[itemprop=ratingValue], .rating")?.text()?.trim()?.toDoubleOrNull()?.times(10)?.toInt()
         val isSeries = url.contains("/series/") || url.contains("/tv/") ||
             document.select("a[href*='episode'], a[href*='/season/']").isNotEmpty()
         val recommendations = document.select("article.item, .movie-item, .film-item").mapNotNull { it.toSearchResult() }
