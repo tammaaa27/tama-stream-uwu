@@ -97,7 +97,7 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 
 - **Upstream:** [ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)
 - **Source revision:** `919b34bcc6df0d7a06186abc21467c7469697c9a` (existing providers)
-- **Included providers:** Kuramanime, Kuronime, Otakudesu, Idlix, LK21, MovieBox
+- **Included providers:** Kuramanime, Kuronime, Otakudesu, Idlix, LK21, MovieBox, Pusat Film
 - **Original author/copyright notice:** ExtremeBoy / ExtremeBoyGG
 - **License:** MIT
 - Some provider base URLs and module metadata have been adapted for the domains used by Tama Stream UwU.
@@ -116,9 +116,10 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 
 ### 🎬 Pusat Film
 
-- **Upstream source:** [hexated / cloudstream-extensions-hexated](https://github.com/hexated/cloudstream-extensions-hexated)
-- The provider is adapted from the upstream Gomov/Pusatfilm implementation and configured for `https://new3.pusatfilm21info.com/`.
-- Maintained in this repository; homepage routes and parsing may need further adjustment as the website changes.
+- **Upstream source:** [ExtremeBoyGG / Nonton Indo](https://github.com/ExtremeBoyGG/nonton-indo)
+- The provider is adapted from its PusatFilm implementation and configured for `https://new3.pusatfilm21info.com/`.
+- Original provider author/copyright notice: ExtremeBoyGG.
+- The implementation is maintained in this repository.
 
 ### ☁️ Other projects
 
