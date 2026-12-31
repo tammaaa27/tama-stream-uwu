@@ -30,7 +30,8 @@ class PusatFilm : MainAPI() {
         "$mainUrl/series?sort=release" to "Serial TV Terbaru",
         "$mainUrl/movie?sort=popular" to "Film Populer",
         "$mainUrl/series?sort=popular" to "Serial Populer",
-        "$mainUrl/movie?sort=rating" to "Rating Tertinggi"
+        "$mainUrl/movie?sort=rating" to "Rating Tertinggi",
+        "$mainUrl/country/indonesia" to "Film & Serial Indonesia"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
