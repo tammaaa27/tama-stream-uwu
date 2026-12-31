@@ -136,7 +136,11 @@ class Otakudesu : MainAPI() {
     ) {
         val mirrors = document.select("div.mirrorstream ul").flatMap { ul ->
             val quality = qualityOf(ul.className() + " " + ul.ownText())
-            ul.select("a[data-content]").map { Triple(it.attr("data-content"), it.text().trim(), quality) }
+            if (quality != Qualities.P1080.value && quality != Qualities.P720.value) {
+                emptyList()
+            } else {
+                ul.select("a[data-content]").map { Triple(it.attr("data-content"), it.text().trim(), quality) }
+            }
         }
         if (mirrors.isEmpty()) return
 
@@ -222,6 +226,9 @@ class Otakudesu : MainAPI() {
         document.select("div.download li").forEach { li ->
             val qualityText = li.selectFirst("strong")?.text() ?: ""
             val quality = qualityOf(qualityText)
+            if (quality != Qualities.P1080.value && quality != Qualities.P720.value) {
+                return@forEach
+            }
 
             li.select("a[href]").forEach { a ->
                 val href = a.attr("href").ifBlank { null } ?: return@forEach
