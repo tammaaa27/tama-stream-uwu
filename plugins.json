@@ -175,5 +175,26 @@
         "iconUrl": "https://www.google.com/s2/favicons?domain=new3.pusatfilm21info.com&sz=%size%",
         "apiVersion": 1,
         "fileHash": "sha256-748b309385678c45a9689ce50887d841067b696b59ac920ca2a89a410edebf12"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Rebahin.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "Rebahin",
+        "internalName": "Rebahin",
+        "authors": [
+            "Tama Kun",
+            "ExtremeBoy"
+        ],
+        "fileSize": 18521,
+        "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
+        "language": "id",
+        "tvTypes": [
+            "Movie",
+            "TvSeries"
+        ],
+        "iconUrl": "https://www.google.com/s2/favicons?domain=http://74.113.235.215&sz=%size%",
+        "apiVersion": 1,
+        "fileHash": "sha256-f78ceb017c1bee54f6b47d5b0c2b50680fe5731d5ea3deb820bf791cd2daf3e6"
     }
 ]
