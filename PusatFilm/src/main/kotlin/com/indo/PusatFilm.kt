@@ -127,10 +127,17 @@ class PusatFilm : MainAPI() {
 
     private fun qualityFromHints(vararg values: String?): Int {
         val text = values.filterNotNull().joinToString(" ").lowercase()
-        if (text.contains("4k") || text.contains("2160")) return Qualities.P2160.value
+        if (text.contains("4k") || text.contains("uhd") || text.contains("2160")) return 2160
+        if (text.contains("full hd") || text.contains("full-hd") || text.contains("fhd")) return 1080
+        val dimensions = Regex("""(?:\d{3,4})\s*[x×]\s*(2160|1440|1080|720|480|360|240|144)""")
+            .find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        if (dimensions != null) return dimensions
         val match = Regex("""(?<!\d)(1440|1080|720|480|360|240|144)\s*p?(?!\d)""")
             .find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
-        return match ?: Qualities.Unknown.value
+        if (match != null) return match
+        if (Regex("""\bhd\b""").containsMatchIn(text)) return 720
+        if (Regex("""\bsd\b""").containsMatchIn(text)) return 480
+        return Qualities.Unknown.value
     }
 
 
@@ -410,6 +417,11 @@ class PusatFilm : MainAPI() {
         val episodeId: String?
     )
 
+    private data class PlaybackSource(
+        val url: String,
+        val quality: Int = Qualities.Unknown.value
+    )
+
     private fun unescapePlaybackPayload(value: String): String {
         return value
             .replace("\\u0026", "&")
@@ -471,9 +483,9 @@ class PusatFilm : MainAPI() {
     private fun extractCurrentEmbedUrls(
         pageText: String,
         episodeId: String?
-    ): List<String> {
+    ): List<PlaybackSource> {
         val raw = unescapePlaybackPayload(pageText)
-        val candidates = linkedSetOf<String>()
+        val candidates = linkedMapOf<String, Int>()
         val trailerPattern = Regex(
             """"(?:type|name|label|title|category)"\s*:\s*"[^"]*(?:trailer|teaser)[^"]*"|"isTrailer"\s*:\s*true""",
             RegexOption.IGNORE_CASE
@@ -499,12 +511,16 @@ class PusatFilm : MainAPI() {
                 "streamwish", "streamlare", "vidhide", "voe", "upstream", "streamsb"
             ).any { host.contains(it) }
             if (explicitPlayerField || directMedia || knownProvider || playerContextPattern.containsMatchIn(context)) {
-                candidates.add(normalized)
+                val quality = qualityFromHints(context, normalized)
+                val oldQuality = candidates[normalized] ?: Qualities.Unknown.value
+                if (quality != Qualities.Unknown.value && (oldQuality == Qualities.Unknown.value || quality > oldQuality)) {
+                    candidates[normalized] = quality
+                } else if (!candidates.containsKey(normalized)) {
+                    candidates[normalized] = oldQuality
+                }
             }
         }
 
-        // Next.js may change the JSON property names between releases.
-        // Include the common player/source aliases, not just embedUrl.
         val propertyPattern = Regex(
             """"(embedUrl|iframeUrl|videoUrl|playerUrl|streamUrl|sourceUrl|fileUrl|downloadUrl|url|src|file|source|link)"\s*:\s*"([^"]+)"""",
             RegexOption.IGNORE_CASE
@@ -527,11 +543,9 @@ class PusatFilm : MainAPI() {
             val value = match.groupValues.getOrNull(2) ?: return@forEach
             val contextStart = maxOf(0, match.range.first - 320)
             val contextEnd = minOf(raw.length, match.range.last + 321)
-            val context = raw.substring(contextStart, contextEnd)
-            add(value, context, key in specificKeys)
+            add(value, raw.substring(contextStart, contextEnd), key in specificKeys)
         }
 
-        // Inspect normal and lazy-loaded player elements.
         val iframePattern = Regex(
             """<iframe\b[^>]*(?:src|data-src|data-lazy-src|data-url)=["']([^"']+)["'][^>]*>""",
             RegexOption.IGNORE_CASE
@@ -552,7 +566,6 @@ class PusatFilm : MainAPI() {
             add(match.groupValues.getOrNull(1), raw.substring(contextStart, contextEnd), true)
         }
 
-        // Some hosts are emitted as plain URLs in scripts instead of JSON properties.
         val plainUrlPattern = Regex("""https?://[^"'<>\s]+""", RegexOption.IGNORE_CASE)
         plainUrlPattern.findAll(raw).forEach { match ->
             val value = match.value.trimEnd(',', ';', ')', ']', '}')
@@ -571,7 +584,7 @@ class PusatFilm : MainAPI() {
             }
         }
 
-        return candidates.toList()
+        return candidates.map { (url, quality) -> PlaybackSource(url, quality) }
     }
 
     private fun extractPlaybackIds(pageText: String): PlaybackIds? {
@@ -593,7 +606,7 @@ class PusatFilm : MainAPI() {
         return PlaybackIds(titleId, null)
     }
 
-    private suspend fun requestPlaybackEmbeds(pageUrl: String, ids: PlaybackIds): List<String> {
+    private suspend fun requestPlaybackEmbeds(pageUrl: String, ids: PlaybackIds): List<PlaybackSource> {
         return try {
             val episodeValue = ids.episodeId ?: "null"
             val actionPayload = "[" + ids.titleId + "," + episodeValue + "]"
@@ -615,7 +628,7 @@ class PusatFilm : MainAPI() {
         }
     }
 
-    private suspend fun requestLegacyPlaybackEmbeds(pageUrl: String, ids: PlaybackIds): List<String> {
+    private suspend fun requestLegacyPlaybackEmbeds(pageUrl: String, ids: PlaybackIds): List<PlaybackSource> {
         return try {
             val query = buildString {
                 append("$mainUrl/api/download?titleId=")
@@ -739,20 +752,27 @@ class PusatFilm : MainAPI() {
                 callback(link)
             }
         }
-        suspend fun dispatchEmbed(rawUrl: String) {
+        suspend fun dispatchEmbed(rawUrl: String, sourceQuality: Int = Qualities.Unknown.value) {
             val embedUrl = normalizePlaybackUrl(rawUrl) ?: return
+            val sourceCallback: (ExtractorLink) -> Unit = { link ->
+                if (link.quality == Qualities.Unknown.value && sourceQuality != Qualities.Unknown.value) {
+                    link.quality = sourceQuality
+                }
+                trackingCallback(link)
+            }
             if (!seenEmbedUrls.add(embedUrl)) return
             try {
                 val mediaPath = runCatching { URI(embedUrl).path.orEmpty() }.getOrDefault("")
                 val directType = when {
-                    mediaPath.endsWith(".m3u8", true) || mediaPath.endsWith(".mpd", true) -> ExtractorLinkType.M3U8
+                    mediaPath.endsWith(".m3u8", true) -> ExtractorLinkType.M3U8
+                    mediaPath.endsWith(".mpd", true) -> ExtractorLinkType.DASH
                     mediaPath.endsWith(".mp4", true) || mediaPath.endsWith(".m4v", true) -> ExtractorLinkType.VIDEO
                     else -> null
                 }
                 if (directType != null) {
                     trackingCallback(
                         newExtractorLink("PusatFilm", "PusatFilm", embedUrl, type = directType) {
-                            this.quality = Qualities.Unknown.value
+                            this.quality = if (sourceQuality != Qualities.Unknown.value) sourceQuality else qualityFromHints(embedUrl)
                             this.referer = pageUrl
                             this.headers = mapOf("Referer" to pageUrl)
                         }
@@ -763,15 +783,15 @@ class PusatFilm : MainAPI() {
                     .find(embedUrl)?.groupValues?.getOrNull(1)
                 when {
                     !share.isNullOrBlank() ->
-                        extractKotakAjaib(share, pageUrl, subtitleCallback, trackingCallback)
+                        extractKotakAjaib(share, pageUrl, subtitleCallback, sourceCallback)
                     embedUrl.contains("playhydrax.com", ignoreCase = true) ||
                         embedUrl.contains("abyssplayer.com", ignoreCase = true) ->
-                        extractAbyss(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                        extractAbyss(embedUrl, pageUrl, subtitleCallback, sourceCallback)
                     runCatching { URI(embedUrl).host?.endsWith("vikingfile.com", ignoreCase = true) == true }.getOrDefault(false) -> {
-                        val extracted = extractVikingFile(embedUrl, pageUrl, subtitleCallback, trackingCallback)
-                        if (!extracted) loadExtractor(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                        val extracted = extractVikingFile(embedUrl, pageUrl, subtitleCallback, sourceCallback)
+                        if (!extracted) loadExtractor(embedUrl, pageUrl, subtitleCallback, sourceCallback)
                     }
-                    else -> loadExtractor(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                    else -> loadExtractor(embedUrl, pageUrl, subtitleCallback, sourceCallback)
                 }
             } catch (_: Exception) {
                 // A failed provider must not stop attempts for the remaining sources.
@@ -789,10 +809,10 @@ class PusatFilm : MainAPI() {
         if (pageText.isBlank()) return foundAny
         val unescaped = unescapePlaybackPayload(pageText)
         val ids = extractPlaybackIds(unescaped)
-        extractCurrentEmbedUrls(unescaped, ids?.episodeId).forEach { dispatchEmbed(it) }
+        extractCurrentEmbedUrls(unescaped, ids?.episodeId).forEach { dispatchEmbed(it.url, it.quality) }
         if (ids != null) {
-            requestPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it) }
-            requestLegacyPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it) }
+            requestPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it.url, it.quality) }
+            requestLegacyPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it.url, it.quality) }
         }
         return foundAny
     }
