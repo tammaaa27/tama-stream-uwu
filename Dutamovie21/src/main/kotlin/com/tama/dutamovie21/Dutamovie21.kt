@@ -45,7 +45,8 @@ class Dutamovie21 : MainAPI() {
         "romance/page/%d/" to "Romance",
         "science-fiction/page/%d/" to "Sci-Fi",
         "thriller/page/%d/" to "Thriller",
-        "country/korea/page/%d/" to "Korea"
+        "country/korea/page/%d/" to "Korea",
+        "country/japan/page/%d/" to "Japan"
     )
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
