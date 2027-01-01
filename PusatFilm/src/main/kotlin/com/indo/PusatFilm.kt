@@ -473,44 +473,57 @@ class PusatFilm : MainAPI() {
     ): List<String> {
         val raw = unescapePlaybackPayload(pageText)
         val candidates = linkedSetOf<String>()
-        fun addCandidate(value: String?) {
-            val normalized = value?.let { normalizePlaybackUrl(it) } ?: return
-            candidates.add(normalized)
+
+        fun addObjectSources(obj: String) {
+            if (isTrailerContext(obj)) return
+            Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"").findAll(obj)
+                .forEach { match ->
+                    val normalized = normalizePlaybackUrl(match.groupValues.getOrNull(1) ?: return@forEach)
+                    if (normalized != null) candidates.add(normalized)
+                }
         }
+
         fun isTrailerContext(context: String): Boolean =
-            Regex("\"(?:type|name|label|title|category)\"\\s*:\\s*\"[^\"]*(?:trailer|teaser)[^\"]*\"|\"isTrailer\"\\s*:\\s*true", RegexOption.IGNORE_CASE)
-                .containsMatchIn(context)
+            Regex(
+                "\"(?:type|name|label|title|category)\"\\s*:\\s*\"[^\"]*(?:trailer|teaser)[^\"]*\"|\"isTrailer\"\\s*:\\s*true",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(context)
 
         val playbackObjects = listOfNotNull(
             extractObjectAfterKey(raw, "watch"),
             extractObjectAfterKey(raw, "gate")
         )
-        if (!episodeId.isNullOrBlank()) {
-            playbackObjects.filter {
-                Regex("\"episodeId\"\\s*:\\s*(?:\"\${Regex.escape(episodeId)}\"|\${Regex.escape(episodeId)})")
-                    .containsMatchIn(it)
-            }.forEach { obj ->
-                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"").findAll(obj)
-                    .forEach { addCandidate(it.groupValues.getOrNull(1)) }
-            }
-        }
-        playbackObjects.forEach { obj ->
-            Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"").findAll(obj)
-                .forEach { addCandidate(it.groupValues.getOrNull(1)) }
-        }
 
+        // Prefer the object for the selected episode, then retain the other real
+        // player choices as fallbacks. Explicit trailer/teaser objects are skipped.
+        if (!episodeId.isNullOrBlank()) {
+            val episodePattern = Regex(
+                "\"episodeId\"\\s*:\\s*(?:\"" + Regex.escape(episodeId) + "\"|" + Regex.escape(episodeId) + ")"
+            )
+            playbackObjects.filter { episodePattern.containsMatchIn(it) }.forEach { addObjectSources(it) }
+        }
+        playbackObjects.forEach { addObjectSources(it) }
+
+        // Recover additional embeds serialized outside watch/gate. Keep the context
+        // window narrow so a separate trailer label elsewhere cannot hide valid sources.
         val embedPattern = Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
         embedPattern.findAll(raw).forEach { match ->
-            val start = maxOf(0, match.range.first - 900)
-            val end = minOf(raw.length, match.range.last + 901)
-            if (!isTrailerContext(raw.substring(start, end))) addCandidate(match.groupValues.getOrNull(1))
+            val startIndex = maxOf(0, match.range.first - 180)
+            val endIndex = minOf(raw.length, match.range.last + 181)
+            if (!isTrailerContext(raw.substring(startIndex, endIndex))) {
+                val normalized = normalizePlaybackUrl(match.groupValues.getOrNull(1) ?: return@forEach)
+                if (normalized != null) candidates.add(normalized)
+            }
         }
 
         val iframePattern = Regex("""<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         iframePattern.findAll(raw).forEach { match ->
-            val start = maxOf(0, match.range.first - 900)
-            val end = minOf(raw.length, match.range.last + 901)
-            if (!isTrailerContext(raw.substring(start, end))) addCandidate(match.groupValues.getOrNull(1))
+            val startIndex = maxOf(0, match.range.first - 180)
+            val endIndex = minOf(raw.length, match.range.last + 181)
+            if (!isTrailerContext(raw.substring(startIndex, endIndex))) {
+                val normalized = normalizePlaybackUrl(match.groupValues.getOrNull(1) ?: return@forEach)
+                if (normalized != null) candidates.add(normalized)
+            }
         }
         return candidates.toList()
     }
