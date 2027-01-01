@@ -319,13 +319,13 @@ class Dutamovie21 : MainAPI() {
                 .getOrNull() ?: return false
         }
 
-        val hls = media.getAsJsonObject("hls") ?: return false
+        val hls = media.getAsJsonObject("hls")
         val playerOrigin = runCatching {
             val uri = URI(playerUrl)
             "${uri.scheme}://${uri.host}"
         }.getOrDefault("https://player.abyssplayer.com")
         val playerHeaders = mapOf("Referer" to playerUrl, "Origin" to playerOrigin)
-        val audioTracks = hls.getAsJsonArray("sources")?.mapNotNull { item ->
+        val audioTracks = hls?.getAsJsonArray("sources")?.mapNotNull { item ->
             val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
             val language = source.get("language")?.takeIf { !it.isJsonNull }?.asString
             if (language.isNullOrBlank()) return@mapNotNull null
@@ -338,9 +338,9 @@ class Dutamovie21 : MainAPI() {
 
         val videoUrls = linkedSetOf<String>()
         listOf("file", "url").forEach { key ->
-            hls.get(key)?.takeIf { !it.isJsonNull }?.asString?.let { videoUrls.add(it) }
+            hls?.get(key)?.takeIf { !it.isJsonNull }?.asString?.let { videoUrls.add(it) }
         }
-        hls.getAsJsonArray("sources")?.forEach { item ->
+        hls?.getAsJsonArray("sources")?.forEach { item ->
             val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
             val language = source.get("language")?.takeIf { !it.isJsonNull }?.asString
             if (!language.isNullOrBlank()) return@forEach
