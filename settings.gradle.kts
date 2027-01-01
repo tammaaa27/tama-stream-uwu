@@ -10,6 +10,7 @@ val extensionModules = listOf(
     "LK21",
     "MovieBox",
     "Otakudesu",
+    "PusatFilm"
 )
 
 extensionModules.forEach { module ->
