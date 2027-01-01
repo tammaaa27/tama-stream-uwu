@@ -648,6 +648,46 @@ class PusatFilm : MainAPI() {
         }
     }
 
+    private suspend fun extractHlsVariants(
+        masterUrl: String,
+        refererUrl: String
+    ): List<PlaybackSource> {
+        val fallback = PlaybackSource(masterUrl, qualityFromHints(masterUrl))
+        return try {
+            val playlist = app.get(
+                masterUrl,
+                headers = mapOf(
+                    "Referer" to refererUrl,
+                    "User-Agent" to headers["User-Agent"].orEmpty()
+                )
+            ).text
+            if (!playlist.contains("#EXT-X-STREAM-INF", true)) return listOf(fallback)
+
+            val lines = playlist.lines()
+            val variants = linkedMapOf<String, Int>()
+            for (index in lines.indices) {
+                val line = lines[index].trim()
+                if (!line.startsWith("#EXT-X-STREAM-INF", true)) continue
+                val height = Regex("""RESOLUTION=\d+x(\d+)""", RegexOption.IGNORE_CASE)
+                    .find(line)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                val name = Regex("""NAME=["']?([^"',]+)""", RegexOption.IGNORE_CASE)
+                    .find(line)?.groupValues?.getOrNull(1)
+                val quality = height ?: qualityFromHints(name, line)
+                val variantLine = lines.drop(index + 1)
+                    .firstOrNull { it.isNotBlank() && !it.trim().startsWith("#") }
+                    ?: continue
+                val variantUrl = runCatching {
+                    URI(masterUrl).resolve(variantLine.trim()).toString()
+                }.getOrNull() ?: continue
+                if (isSafeMediaUrl(variantUrl)) variants[variantUrl] = quality
+            }
+            if (variants.isEmpty()) listOf(fallback)
+            else variants.map { PlaybackSource(it.key, it.value) }
+        } catch (_: Exception) {
+            listOf(fallback)
+        }
+    }
+
     private suspend fun extractVikingFile(
         embedUrl: String,
         refererUrl: String,
@@ -664,7 +704,7 @@ class PusatFilm : MainAPI() {
             )
             val html = response.text
             val doc = response.document
-            val media = linkedMapOf<String, ExtractorLinkType>()
+            val media = linkedMapOf<String, PlaybackSource>()
 
             fun resolveMedia(raw: String?): String? {
                 if (raw.isNullOrBlank()) return null
@@ -677,35 +717,36 @@ class PusatFilm : MainAPI() {
                 if (!isSafeMediaUrl(absolute)) return null
                 val lower = absolute.substringBefore("?").lowercase()
                 return absolute.takeIf {
-                    lower.endsWith(".m3u8") || lower.endsWith(".mp4") || lower.endsWith(".m4v")
+                    lower.endsWith(".m3u8") || lower.endsWith(".mp4") ||
+                        lower.endsWith(".m4v") || lower.endsWith(".mpd")
                 }
             }
 
-            doc.select("video[src], video source[src], source[src]").forEach { element ->
-                val url = resolveMedia(element.attr("src"))
-                if (url != null) {
-                    val type = if (url.substringBefore("?").endsWith(".m3u8", true)) {
-                        ExtractorLinkType.M3U8
-                    } else {
-                        ExtractorLinkType.VIDEO
-                    }
-                    media[url] = type
+            fun addMedia(raw: String?, hint: String?) {
+                val url = resolveMedia(raw) ?: return
+                val quality = qualityFromHints(hint, url)
+                val previous = media[url]
+                if (previous == null ||
+                    (previous.quality == Qualities.Unknown.value && quality != Qualities.Unknown.value) ||
+                    (quality != Qualities.Unknown.value && quality > previous.quality)) {
+                    media[url] = PlaybackSource(url, quality)
                 }
+            }
+
+            doc.select("video[src], video source[src], source[src], video[data-src], source[data-src]").forEach { element ->
+                addMedia(
+                    element.attr("src").ifBlank { element.attr("data-src") },
+                    element.attr("label") + " " + element.attr("res") + " " + element.parent()?.outerHtml().orEmpty()
+                )
             }
 
             val mediaPattern = Regex(
-                """(?i)["'](?:file|src|url)["']\s*[:=]\s*["']([^"']+\.(?:m3u8|mp4|m4v)(?:\?[^"']*)?)["']"""
+                """(?i)["'](?:file|src|url)["']\s*[:=]\s*["']([^"']+\.(?:m3u8|mp4|m4v|mpd)(?:\?[^"']*)?)["']"""
             )
             mediaPattern.findAll(html).forEach { match ->
-                val url = resolveMedia(match.groupValues.getOrNull(1))
-                if (url != null) {
-                    val type = if (url.substringBefore("?").endsWith(".m3u8", true)) {
-                        ExtractorLinkType.M3U8
-                    } else {
-                        ExtractorLinkType.VIDEO
-                    }
-                    media[url] = type
-                }
+                val contextStart = maxOf(0, match.range.first - 240)
+                val contextEnd = minOf(html.length, match.range.last + 241)
+                addMedia(match.groupValues.getOrNull(1), html.substring(contextStart, contextEnd))
             }
 
             doc.select("track[src][kind*=sub], track[src][label]").forEach { track ->
@@ -716,16 +757,29 @@ class PusatFilm : MainAPI() {
                 subtitleCallback(newSubtitleFile(label, subUrl))
             }
 
-            media.forEach { (url, type) ->
-                callback(
-                    newExtractorLink("VikingFile", "VikingFile", url, type = type) {
-                        this.quality = Qualities.Unknown.value
-                        this.referer = embedUrl
-                        this.headers = mapOf("Referer" to embedUrl)
-                    }
-                )
+            var emitted = false
+            for (source in media.values) {
+                val type = when {
+                    source.url.substringBefore("?").endsWith(".m3u8", true) -> ExtractorLinkType.M3U8
+                    source.url.substringBefore("?").endsWith(".mpd", true) -> ExtractorLinkType.DASH
+                    else -> ExtractorLinkType.VIDEO
+                }
+                val variants = if (type == ExtractorLinkType.M3U8) {
+                    extractHlsVariants(source.url, embedUrl)
+                } else listOf(source)
+                for (variant in variants) {
+                    val quality = if (variant.quality != Qualities.Unknown.value) variant.quality else source.quality
+                    callback(
+                        newExtractorLink("VikingFile", "VikingFile", variant.url, type = type) {
+                            this.quality = quality
+                            this.referer = embedUrl
+                            this.headers = mapOf("Referer" to embedUrl)
+                        }
+                    )
+                    emitted = true
+                }
             }
-            media.isNotEmpty()
+            emitted
         } catch (_: Exception) {
             false
         }
@@ -991,24 +1045,27 @@ class PusatFilm : MainAPI() {
             val html = app.get(
                 embedUrl,
                 headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/137.0.0.0 Safari/537.36",
                     "Referer" to refererUrl
                 )
             ).text
             val encoded = Regex("""(?:const|var|let)\s+datas\s*=\s*["']([^"']+)["']""")
-                .find(html)?.groupValues?.getOrNull(1)
-                ?: return false
+                .find(html)?.groupValues?.getOrNull(1) ?: return false
 
             extractAbyssSubtitles(encoded, subtitleCallback)
-            val media = decodeAbyssMedia(encoded)
-                ?: return false
+            val media = decodeAbyssMedia(encoded) ?: return false
             val hls = media.get("hls")?.takeIf { it.isJsonObject }?.asJsonObject
-            val videoUrls = linkedMapOf<String, ExtractorLinkType>()
+            val videoUrls = linkedMapOf<String, Pair<ExtractorLinkType, Int>>()
 
-            fun addVideo(raw: String?, type: ExtractorLinkType) {
+            fun addVideo(raw: String?, type: ExtractorLinkType, quality: Int = Qualities.Unknown.value) {
                 val resolved = raw?.takeIf { it.isNotBlank() }?.let { resolveAbyssUrl(embedUrl, it) } ?: return
-                if (isSafeMediaUrl(resolved)) {
-                    videoUrls[resolved] = type
+                if (!isSafeMediaUrl(resolved)) return
+                val inferred = if (quality != Qualities.Unknown.value) quality else qualityFromHints(resolved)
+                val old = videoUrls[resolved]
+                if (old == null ||
+                    (old.second == Qualities.Unknown.value && inferred != Qualities.Unknown.value) ||
+                    (inferred != Qualities.Unknown.value && inferred > old.second)) {
+                    videoUrls[resolved] = type to inferred
                 }
             }
 
@@ -1018,14 +1075,16 @@ class PusatFilm : MainAPI() {
                     ?.asString
                 addVideo(raw, ExtractorLinkType.M3U8)
             }
+
             hls?.get("sources")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { item ->
                 val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
-                val language = source.get("language")?.takeUnless { it.isJsonNull }?.asString
-                if (!language.isNullOrBlank()) return@forEach
                 val raw = source.get("file")?.takeUnless { it.isJsonNull }?.asString
                     ?: source.get("url")?.takeUnless { it.isJsonNull }?.asString
                 if (raw?.contains(".m3u8", ignoreCase = true) == true) {
-                    addVideo(raw, ExtractorLinkType.M3U8)
+                    val hint = listOf("label", "quality", "resolution", "name", "height")
+                        .mapNotNull { field -> source.get(field)?.takeUnless { it.isJsonNull }?.toString() }
+                        .joinToString(" ")
+                    addVideo(raw, ExtractorLinkType.M3U8, qualityFromHints(hint))
                 }
             }
 
@@ -1041,33 +1100,42 @@ class PusatFilm : MainAPI() {
                 val directUrl = if (fileUrl == null) {
                     val base = source.get("url")?.takeUnless { it.isJsonNull }?.asString
                     val path = source.get("path")?.takeUnless { it.isJsonNull }?.asString
-                    if (base.isNullOrBlank() || path.isNullOrBlank() || base.contains("sssrr.org")) {
-                        null
-                    } else {
-                        resolveAbyssUrl(embedUrl, base.trimEnd('/') + "/" + path.trimStart('/'))
-                    }
+                    if (base.isNullOrBlank() || path.isNullOrBlank() || base.contains("sssrr.org")) null
+                    else resolveAbyssUrl(embedUrl, base.trimEnd('/') + "/" + path.trimStart('/'))
                 } else null
-                addVideo(fileUrl ?: directUrl, ExtractorLinkType.VIDEO)
+                val hint = listOf("label", "quality", "resolution", "name", "height", "res")
+                    .mapNotNull { field -> source.get(field)?.takeUnless { it.isJsonNull }?.toString() }
+                    .joinToString(" ")
+                addVideo(fileUrl ?: directUrl, ExtractorLinkType.VIDEO, qualityFromHints(hint))
             }
 
-            if (videoUrls.isEmpty()) {
-                return false
-            }
+            if (videoUrls.isEmpty()) return false
             val origin = runCatching {
                 val uri = URI(embedUrl)
                 uri.scheme + "://" + uri.host
             }.getOrDefault("https://abyssplayer.com")
             val streamHeaders = mapOf("Referer" to embedUrl, "Origin" to origin)
-            videoUrls.forEach { (url, type) ->
-                callback(
-                    newExtractorLink("HydraX", "HydraX", url, type = type) {
-                        this.quality = Qualities.Unknown.value
-                        this.referer = embedUrl
-                        this.headers = streamHeaders
-                    }
-                )
+
+            var emitted = false
+            for ((url, info) in videoUrls) {
+                val (type, sourceQuality) = info
+                val variants = if (type == ExtractorLinkType.M3U8) {
+                    extractHlsVariants(url, embedUrl)
+                } else listOf(PlaybackSource(url, sourceQuality))
+
+                for (variant in variants) {
+                    val finalQuality = if (variant.quality != Qualities.Unknown.value) variant.quality else sourceQuality
+                    callback(
+                        newExtractorLink("HydraX", "HydraX", variant.url, type = type) {
+                            this.quality = finalQuality
+                            this.referer = embedUrl
+                            this.headers = streamHeaders
+                        }
+                    )
+                    emitted = true
+                }
             }
-            true
+            emitted
         } catch (_: Exception) {
             false
         }
