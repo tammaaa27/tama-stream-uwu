@@ -871,6 +871,16 @@ class PusatFilm : MainAPI() {
         return foundAny
     }
 
+    private fun kotakAjaibSourceUrl(share: String, providerId: String, token: String): String? {
+        val safeShare = share.trim()
+        val safeProvider = providerId.trim().lowercase()
+        if (!safeShare.matches(Regex("[a-zA-Z0-9_-]{1,128}"))) return null
+        if (!safeProvider.matches(Regex("[a-z0-9][a-z0-9_-]{0,63}"))) return null
+
+        val encodedToken = URLEncoder.encode(token, "UTF-8")
+        return "https://kotakajaib.me/embed/$safeShare/source/$safeProvider?t=$encodedToken"
+    }
+
     private suspend fun extractKotakAjaib(
         share: String,
         refererUrl: String,
@@ -879,156 +889,262 @@ class PusatFilm : MainAPI() {
     ) {
         data class ProviderChoice(val id: String, val quality: Int, val hint: String)
 
-        try {
-            val embedUrl = "https://kotakajaib.me/embed/$share"
-            val embedDoc = app.get(
-                embedUrl,
-                headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/137.0.0.0 Safari/537.36",
-                    "Referer" to refererUrl
-                )
-            ).document
+        val shareId = share.trim()
+        if (!shareId.matches(Regex("[a-zA-Z0-9_-]{1,128}"))) return
 
-            val kp = embedDoc.selectFirst("#kp") ?: return
-            val token = kp.attr("data-token").ifBlank { null } ?: return
+        val embedUrl = "https://kotakajaib.me/embed/$shareId"
+        val browserHeaders = mapOf(
+            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+            "Referer" to refererUrl
+        )
 
-            val providers = kp.select("[data-p], [data-provider]").mapNotNull { button ->
-                val id = button.attr("data-p").ifBlank { button.attr("data-provider") }
-                    .trim().lowercase()
-                if (!id.matches(Regex("[a-z0-9][a-z0-9_-]{0,63}"))) return@mapNotNull null
-                val hint = listOf(
-                    id, button.text(), button.attr("aria-label"),
-                    button.attr("title"), button.attr("data-quality"),
-                    button.attr("data-resolution"), button.attr("data-label"),
-                    button.attr("data-server"), button.attr("data-height")
-                ).filter { it.isNotBlank() }.joinToString(" ")
-                ProviderChoice(id, qualityFromHints(hint), hint)
-            }.distinctBy { it.id }.sortedByDescending {
-                if (it.quality != Qualities.Unknown.value) it.quality else when {
-                    it.id.contains("gdrive", true) -> 900
-                    it.id.contains("hydrax", true) || it.id.contains("abyss", true) -> 850
-                    it.id.contains("streamtape", true) -> 800
-                    it.id.contains("viking", true) -> 780
+        val embedResponse = try {
+            app.get(embedUrl, headers = browserHeaders)
+        } catch (_: Exception) {
+            return
+        }
+
+        val embedDoc = embedResponse.document
+        val playerRoot = embedDoc.selectFirst("#kp")
+            ?: embedDoc.selectFirst("[data-token]")
+            ?: return
+        val token = playerRoot.attr("data-token").ifBlank {
+            embedDoc.selectFirst("[data-token]")?.attr("data-token").orEmpty()
+        }
+        if (token.isBlank()) return
+
+        val providerElements = playerRoot.select("[data-p], [data-provider]").ifEmpty {
+            embedDoc.select("[data-p], [data-provider]")
+        }
+
+        val providers = providerElements.mapNotNull { element ->
+            val id = element.attr("data-p").ifBlank { element.attr("data-provider") }
+                .trim().lowercase()
+            if (!id.matches(Regex("[a-z0-9][a-z0-9_-]{0,63}"))) return@mapNotNull null
+
+            val hint = listOf(
+                id,
+                element.text(),
+                element.attr("aria-label"),
+                element.attr("title"),
+                element.attr("data-quality"),
+                element.attr("data-resolution"),
+                element.attr("data-label"),
+                element.attr("data-server"),
+                element.attr("data-height")
+            ).filter { it.isNotBlank() }.joinToString(" ")
+
+            ProviderChoice(id, qualityFromHints(hint), hint)
+        }.distinctBy { it.id }.sortedByDescending { provider ->
+            if (provider.quality != Qualities.Unknown.value) {
+                provider.quality
+            } else {
+                when {
+                    provider.id.contains("gdrive", true) -> 900
+                    provider.id.contains("hydrax", true) || provider.id.contains("abyss", true) -> 850
+                    provider.id.contains("streamtape", true) -> 800
+                    provider.id.contains("viking", true) -> 780
                     else -> 500
                 }
             }
+        }
 
-            for (provider in providers) {
+        for (provider in providers) {
+            val sourceUrl = kotakAjaibSourceUrl(shareId, provider.id, token) ?: continue
+            val sourceResponse = try {
+                app.get(
+                    sourceUrl,
+                    headers = mapOf(
+                        "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+                        "Referer" to embedUrl,
+                        "X-Requested-With" to "XMLHttpRequest",
+                        "Accept" to "application/json, text/plain, */*"
+                    )
+                )
+            } catch (_: Exception) {
+                continue
+            }
+
+            val responseText = sourceResponse.text
+            if (responseText.isBlank()) continue
+
+            val candidates = linkedMapOf<String, Int>()
+
+            fun addCandidate(raw: String?, hint: String?) {
+                if (raw.isNullOrBlank()) return
+                val context = hint.orEmpty()
+                if (Regex("""(?:trailer|teaser|preview)""", RegexOption.IGNORE_CASE).containsMatchIn(context)) {
+                    return
+                }
+
+                val cleaned = raw.trim()
+                    .trim('"', '\'')
+                    .replace("\\/", "/")
+                    .replace("\\u0026", "&")
+                    .replace("\\u003a", ":")
+                    .replace("\\u002f", "/")
+                    .replace("&amp;", "&")
+
+                val resolved = runCatching {
+                    URI(sourceUrl).resolve(cleaned).toString()
+                }.getOrDefault(cleaned)
+                val url = normalizePlaybackUrl(resolved) ?: return
+                val uri = runCatching { URI(url) }.getOrNull() ?: return
+                val host = uri.host.orEmpty().lowercase()
+                val path = uri.path.orEmpty().lowercase()
+
+                if (host == "kotakajaib.me" || host == siteHost ||
+                    host == "assets.pusatfilm21info.com" || host == "image.tmdb.org") {
+                    return
+                }
+                if (listOf(".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg", ".css", ".js").any { path.endsWith(it) }) {
+                    return
+                }
+
+                val quality = qualityFromHints(context, provider.hint, url)
+                val previous = candidates[url] ?: Qualities.Unknown.value
+                if (quality != Qualities.Unknown.value &&
+                    (previous == Qualities.Unknown.value || quality > previous)) {
+                    candidates[url] = quality
+                } else if (!candidates.containsKey(url)) {
+                    candidates[url] = previous
+                }
+            }
+
+            val sourceKeys = setOf(
+                "u", "url", "href", "embed", "embedurl", "iframe", "iframeurl",
+                "src", "link", "file", "player", "playerurl", "stream", "streamurl",
+                "source", "sourceurl", "videourl", "downloadurl"
+            )
+
+            fun collectCandidates(value: Any?, key: String = "", inheritedHint: String = "") {
+                when (value) {
+                    is JSONObject -> {
+                        val localHint = inheritedHint + " " + listOf(
+                            "quality", "resolution", "label", "name", "height", "res", "type"
+                        ).mapNotNull { field ->
+                            value.opt(field)?.takeUnless { it == JSONObject.NULL }?.toString()
+                        }.joinToString(" ")
+
+                        val keys = value.keys()
+                        while (keys.hasNext()) {
+                            val childKey = keys.next()
+                            collectCandidates(value.opt(childKey), childKey.lowercase(), localHint)
+                        }
+                    }
+                    is JSONArray -> {
+                        for (index in 0 until value.length()) {
+                            collectCandidates(value.opt(index), key, inheritedHint)
+                        }
+                    }
+                    is String -> {
+                        if (key in sourceKeys) {
+                            addCandidate(value, "$inheritedHint $key")
+                        }
+                    }
+                }
+            }
+
+            runCatching { collectCandidates(JSONObject(responseText)) }
+            if (candidates.isEmpty()) {
+                runCatching { collectCandidates(JSONArray(responseText)) }
+            }
+
+            sourceResponse.document.select(
+                "iframe[src], iframe[data-src], video[src], video[data-src], video source[src], source[src], a[href]"
+            ).forEach { element ->
+                val raw = when {
+                    element.hasAttr("src") -> element.attr("src")
+                    element.hasAttr("data-src") -> element.attr("data-src")
+                    else -> element.attr("href")
+                }
+                val hint = listOf(
+                    element.text(),
+                    element.attr("title"),
+                    element.attr("label"),
+                    element.attr("class"),
+                    element.parent()?.outerHtml().orEmpty()
+                ).filter { it.isNotBlank() }.joinToString(" ")
+                addCandidate(raw, hint)
+            }
+
+            Regex("""https?://[^"'<>\s]+""", RegexOption.IGNORE_CASE)
+                .findAll(unescapePlaybackPayload(responseText))
+                .forEach { match ->
+                    val contextStart = maxOf(0, match.range.first - 240)
+                    val contextEnd = minOf(responseText.length, match.range.last + 241)
+                    addCandidate(
+                        match.value.trimEnd(',', ';', ')', ']', '}'),
+                        responseText.substring(contextStart, contextEnd)
+                    )
+                }
+
+            for ((targetUrl, sourceQuality) in candidates) {
+                val qualityAwareCallback: (ExtractorLink) -> Unit = { link ->
+                    if (link.quality == Qualities.Unknown.value &&
+                        sourceQuality != Qualities.Unknown.value) {
+                        link.quality = sourceQuality
+                    }
+                    callback(link)
+                }
+
                 try {
-                    val encodedToken = URLEncoder.encode(token, "UTF-8")
-                    val sourceUrl = "https://kotakajaib.me/embed/$share/source/\${provider.id}?t=$encodedToken"
-                    val responseText = app.get(
-                        sourceUrl,
-                        headers = mapOf(
-                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/137.0.0.0 Safari/537.36",
-                            "Referer" to embedUrl,
-                            "X-Requested-With" to "XMLHttpRequest"
-                        )
-                    ).text
-
-                    val candidates = linkedMapOf<String, Int>()
-                    fun addCandidate(raw: String?, hint: String?) {
-                        val url = raw?.let { normalizePlaybackUrl(it) } ?: return
-                        val foundQuality = qualityFromHints(hint, provider.hint, url)
-                        val quality = if (foundQuality != Qualities.Unknown.value) foundQuality else provider.quality
-                        val oldQuality = candidates[url] ?: Qualities.Unknown.value
-                        if (quality != Qualities.Unknown.value &&
-                            (oldQuality == Qualities.Unknown.value || quality > oldQuality)) {
-                            candidates[url] = quality
-                        } else if (!candidates.containsKey(url)) {
-                            candidates[url] = oldQuality
-                        }
+                    val path = runCatching { URI(targetUrl).path.orEmpty() }.getOrDefault("")
+                    val directType = when {
+                        path.endsWith(".m3u8", true) -> ExtractorLinkType.M3U8
+                        path.endsWith(".mpd", true) -> ExtractorLinkType.DASH
+                        path.endsWith(".mp4", true) || path.endsWith(".m4v", true) -> ExtractorLinkType.VIDEO
+                        else -> null
                     }
 
-                    fun collectCandidates(value: Any?, key: String = "", inheritedHint: String = "") {
-                        when (value) {
-                            is JSONObject -> {
-                                val localHint = inheritedHint + " " + listOf(
-                                    "quality", "resolution", "label", "name", "height", "res", "type"
-                                ).mapNotNull { field ->
-                                    value.opt(field)?.takeUnless { it == JSONObject.NULL }?.toString()
-                                }.joinToString(" ")
-                                val keys = value.keys()
-                                while (keys.hasNext()) {
-                                    val childKey = keys.next()
-                                    collectCandidates(value.opt(childKey), childKey.lowercase(), localHint)
-                                }
+                    when {
+                        directType != null -> {
+                            val variants = if (directType == ExtractorLinkType.M3U8) {
+                                extractHlsVariants(targetUrl, embedUrl)
+                            } else {
+                                listOf(PlaybackSource(targetUrl, sourceQuality))
                             }
-                            is JSONArray -> {
-                                for (index in 0 until value.length()) {
-                                    collectCandidates(value.opt(index), key, inheritedHint)
-                                }
-                            }
-                            is String -> {
-                                if (key in setOf("u", "url", "embedurl", "iframeurl", "src", "link", "file")) {
-                                    addCandidate(value, "$inheritedHint $key")
-                                }
-                            }
-                        }
-                    }
 
-                    runCatching { collectCandidates(JSONObject(responseText)) }
-                    if (candidates.isEmpty()) {
-                        Regex("""https?://[^"'<>\s]+""").findAll(responseText).forEach { match ->
-                            val contextStart = maxOf(0, match.range.first - 240)
-                            val contextEnd = minOf(responseText.length, match.range.last + 241)
-                            addCandidate(
-                                match.value.trimEnd(',', ';', ')', ']', '}'),
-                                responseText.substring(contextStart, contextEnd)
-                            )
-                        }
-                    }
-
-                    for ((targetUrl, sourceQuality) in candidates) {
-                        val qualityAwareCallback: (ExtractorLink) -> Unit = { link ->
-                            if (link.quality == Qualities.Unknown.value && sourceQuality != Qualities.Unknown.value) {
-                                link.quality = sourceQuality
-                            }
-                            callback(link)
-                        }
-
-                        try {
-                            val path = runCatching { URI(targetUrl).path.orEmpty() }.getOrDefault("")
-                            val directType = when {
-                                path.endsWith(".m3u8", true) -> ExtractorLinkType.M3U8
-                                path.endsWith(".mpd", true) -> ExtractorLinkType.DASH
-                                path.endsWith(".mp4", true) || path.endsWith(".m4v", true) -> ExtractorLinkType.VIDEO
-                                else -> null
-                            }
-                            when {
-                                directType != null -> {
-                                    val variants = if (directType == ExtractorLinkType.M3U8) {
-                                        extractHlsVariants(targetUrl, embedUrl)
-                                    } else listOf(PlaybackSource(targetUrl, sourceQuality))
-                                    variants.forEach { variant ->
-                                        val quality = if (variant.quality != Qualities.Unknown.value) variant.quality else sourceQuality
-                                        callback(
-                                            newExtractorLink(provider.id, provider.id, variant.url, type = directType) {
-                                                this.quality = quality
-                                                this.referer = embedUrl
-                                                this.headers = mapOf("Referer" to embedUrl)
-                                            }
-                                        )
+                            variants.forEach { variant ->
+                                val quality = if (variant.quality != Qualities.Unknown.value) {
+                                    variant.quality
+                                } else {
+                                    sourceQuality
+                                }
+                                callback(
+                                    newExtractorLink(provider.id, provider.id, variant.url, type = directType) {
+                                        this.quality = quality
+                                        this.referer = embedUrl
+                                        this.headers = mapOf("Referer" to embedUrl)
                                     }
-                                }
-                                targetUrl.contains("playhydrax.com", true) ||
-                                    targetUrl.contains("abyssplayer.com", true) ->
-                                    extractAbyss(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
-                                runCatching { URI(targetUrl).host?.endsWith("vikingfile.com", true) == true }.getOrDefault(false) -> {
-                                    val extracted = extractVikingFile(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
-                                    if (!extracted) loadExtractor(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
-                                }
-                                else -> loadExtractor(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                                )
                             }
-                        } catch (_: Exception) {
-                            // One unsupported or offline server must not block the remaining sources.
+                        }
+                        targetUrl.contains("playhydrax.com", true) ||
+                            targetUrl.contains("abyssplayer.com", true) -> {
+                            extractAbyss(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                        }
+                        runCatching {
+                            URI(targetUrl).host?.endsWith("vikingfile.com", true) == true
+                        }.getOrDefault(false) -> {
+                            val extracted = extractVikingFile(
+                                targetUrl,
+                                embedUrl,
+                                subtitleCallback,
+                                qualityAwareCallback
+                            )
+                            if (!extracted) {
+                                loadExtractor(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                            }
+                        }
+                        else -> {
+                            loadExtractor(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
                         }
                     }
                 } catch (_: Exception) {
-                    // Continue with the next server listed by the site.
+                    // Keep processing other advertised servers when one provider is offline.
                 }
             }
-        } catch (_: Exception) {
         }
     }
 
