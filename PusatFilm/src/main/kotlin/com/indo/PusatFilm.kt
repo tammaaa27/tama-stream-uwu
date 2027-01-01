@@ -35,16 +35,6 @@ class PusatFilm : MainAPI() {
 
     private val siteHost = URI(mainUrl).host.lowercase()
 
-    private val allowedKotakProviders = setOf(
-        "hydrax",
-        "gdriveplayer",
-        "abyss",
-        "streamtape",
-        "streamtape-1080",
-        "streamtape-720",
-        "streamtape-360"
-    )
-
     private fun isSiteUrl(raw: String): Boolean {
         return runCatching {
             val uri = URI(raw.trim())
@@ -134,6 +124,15 @@ class PusatFilm : MainAPI() {
             blocked.none { host == it || host.endsWith(".$it") }
         }.getOrDefault(false)
     }
+
+    private fun qualityFromHints(vararg values: String?): Int {
+        val text = values.filterNotNull().joinToString(" ").lowercase()
+        if (text.contains("4k") || text.contains("2160")) return Qualities.P2160.value
+        val match = Regex("""(?<!\\d)(1440|1080|720|480|360|240|144)\\s*p?(?!\\d)""")
+            .find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        return match ?: Qualities.Unknown.value
+    }
+
 
     override val mainPage = mainPageOf(
         "$mainUrl/movie?sort=release" to "Film Terbaru",
@@ -732,6 +731,10 @@ class PusatFilm : MainAPI() {
         val seenLinkUrls = linkedSetOf<String>()
         val trackingCallback: (ExtractorLink) -> Unit = { link ->
             if (seenLinkUrls.add(link.url)) {
+                if (link.quality == Qualities.Unknown.value) {
+                    val inferredQuality = qualityFromHints(link.name, link.source, link.url)
+                    if (inferredQuality != Qualities.Unknown.value) link.quality = inferredQuality
+                }
                 foundAny = true
                 callback(link)
             }
@@ -805,23 +808,33 @@ class PusatFilm : MainAPI() {
             val embedDoc = app.get(
                 embedUrl,
                 headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/137.0.0.0 Safari/537.36",
                     "Referer" to refererUrl
                 )
             ).document
 
             val kp = embedDoc.selectFirst("#kp") ?: return
             val token = kp.attr("data-token").ifBlank { null } ?: return
-            // Only use known playback providers. Unknown IDs are not sent to remote endpoints.
+
+            fun providerPriority(provider: String): Int {
+                val hintedQuality = qualityFromHints(provider)
+                if (hintedQuality != Qualities.Unknown.value) return hintedQuality * 100
+                return when {
+                    provider.contains("gdrive", true) -> 65000
+                    provider.contains("hydrax", true) || provider.contains("abyss", true) -> 60000
+                    provider.contains("streamtape", true) -> 55000
+                    provider.contains("viking", true) -> 54000
+                    else -> 40000
+                }
+            }
+
+            // The site controls the provider buttons. Accept every valid provider ID
+            // it advertises instead of silently dropping newly added hosts.
             val providers = kp.select("button[data-p]")
                 .map { it.attr("data-p").trim().lowercase() }
-                .filter { it in allowedKotakProviders }
+                .filter { it.matches(Regex("[a-z0-9][a-z0-9_-]{0,63}")) }
                 .distinct()
-                .sortedWith(
-                    compareByDescending<String> { it == "hydrax" }
-                        .thenByDescending { it == "gdriveplayer" }
-                )
-                .take(allowedKotakProviders.size)
+                .sortedByDescending { providerPriority(it) }
 
             if (providers.isEmpty()) return
 
@@ -829,24 +842,72 @@ class PusatFilm : MainAPI() {
                 try {
                     val encodedToken = URLEncoder.encode(token, "UTF-8")
                     val sourceUrl = "https://kotakajaib.me/embed/$share/source/$provider?t=$encodedToken"
-                    val res = app.get(
+                    val responseText = app.get(
                         sourceUrl,
                         headers = mapOf(
-                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
+                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/137.0.0.0 Safari/537.36",
                             "Referer" to embedUrl,
                             "X-Requested-With" to "XMLHttpRequest"
                         )
                     ).text
 
-                    val resJson = JSONObject(res)
-                    val targetUrl = normalizePlaybackUrl(resJson.optString("u").trim()) ?: continue
+                    val candidates = linkedSetOf<String>()
+                    fun collectCandidates(value: Any?, key: String = "") {
+                        when (value) {
+                            is JSONObject -> {
+                                val keys = value.keys()
+                                while (keys.hasNext()) {
+                                    val childKey = keys.next()
+                                    collectCandidates(value.opt(childKey), childKey.lowercase())
+                                }
+                            }
+                            is JSONArray -> {
+                                for (index in 0 until value.length()) {
+                                    collectCandidates(value.opt(index), key)
+                                }
+                            }
+                            is String -> {
+                                if (key in setOf("u", "url", "embedurl", "iframeurl", "src", "link", "file")) {
+                                    normalizePlaybackUrl(value)?.let { candidates.add(it) }
+                                }
+                            }
+                        }
+                    }
 
-                    if (targetUrl.contains("playhydrax.com") || targetUrl.contains("abyssplayer.com")) {
-                        extractAbyss(targetUrl, embedUrl, subtitleCallback, callback)
-                    } else {
-                        loadExtractor(targetUrl, embedUrl, subtitleCallback, callback)
+                    runCatching { collectCandidates(JSONObject(responseText)) }
+                    if (candidates.isEmpty()) {
+                        Regex("""https?://[^"'<>\\s]+""").findAll(responseText).forEach {
+                            normalizePlaybackUrl(it.value.trimEnd(',', ';', ')', ']', '}'))
+                                ?.let { url -> candidates.add(url) }
+                        }
+                    }
+
+                    val providerQuality = qualityFromHints(provider)
+                    val qualityAwareCallback: (ExtractorLink) -> Unit = { link ->
+                        if (link.quality == Qualities.Unknown.value && providerQuality != Qualities.Unknown.value) {
+                            link.quality = providerQuality
+                        }
+                        callback(link)
+                    }
+
+                    for (targetUrl in candidates) {
+                        try {
+                            when {
+                                targetUrl.contains("playhydrax.com", true) ||
+                                    targetUrl.contains("abyssplayer.com", true) ->
+                                    extractAbyss(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                                runCatching { URI(targetUrl).host?.endsWith("vikingfile.com", true) == true }.getOrDefault(false) -> {
+                                    val extracted = extractVikingFile(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                                    if (!extracted) loadExtractor(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                                }
+                                else -> loadExtractor(targetUrl, embedUrl, subtitleCallback, qualityAwareCallback)
+                            }
+                        } catch (_: Exception) {
+                            // A broken provider should not block the other provider choices.
+                        }
                     }
                 } catch (_: Exception) {
+                    // Continue with the other advertised providers.
                 }
             }
         } catch (_: Exception) {
