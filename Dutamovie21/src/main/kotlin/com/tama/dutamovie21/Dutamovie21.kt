@@ -248,7 +248,7 @@ class Dutamovie21 : MainAPI() {
         )
         val response = app.get(url, referer = url, headers = pageHeaders)
         val html = response.text
-        val encoded = Regex("""(?:const|var)\\s+datas\\s*=\\s*"([^"]+)"""")
+        val encoded = Regex("""(?:const|var)\s+datas\s*=\s*"([^"]+)"""")
             .find(html)?.groupValues?.getOrNull(1) ?: return false
         val datasBytes = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: return false
         val datas = runCatching {
