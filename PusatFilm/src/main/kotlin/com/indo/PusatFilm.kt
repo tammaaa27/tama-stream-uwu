@@ -429,7 +429,7 @@ class PusatFilm : MainAPI() {
         val uri = runCatching { URI(value) }.getOrNull() ?: return null
         val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
         if (uri.userInfo != null || (uri.port != -1 && uri.port != 443)) return null
-        if (!isAllowedPlaybackHost(host)) return null
+        if (!isSafeMediaUrl(value)) return null
         return uri.toString()
     }
 
@@ -574,6 +574,89 @@ class PusatFilm : MainAPI() {
         }
     }
 
+    private suspend fun extractVikingFile(
+        embedUrl: String,
+        refererUrl: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        return try {
+            val response = app.get(
+                embedUrl,
+                headers = mapOf(
+                    "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+                    "Referer" to refererUrl
+                )
+            )
+            val html = response.text
+            val doc = response.document
+            val media = linkedMapOf<String, ExtractorLinkType>()
+
+            fun resolveMedia(raw: String?): String? {
+                if (raw.isNullOrBlank()) return null
+                val cleaned = raw.trim()
+                    .replace("\\/", "/")
+                    .replace("\\u0026", "&")
+                    .replace("&amp;", "&")
+                    .replace("\\u002F", "/")
+                val absolute = runCatching { URI(embedUrl).resolve(cleaned).toString() }.getOrNull() ?: return null
+                if (!isSafeMediaUrl(absolute)) return null
+                val lower = absolute.substringBefore("?").lowercase()
+                return absolute.takeIf {
+                    lower.endsWith(".m3u8") || lower.endsWith(".mp4") || lower.endsWith(".m4v")
+                }
+            }
+
+            doc.select("video[src], video source[src], source[src]").forEach { element ->
+                val url = resolveMedia(element.attr("src"))
+                if (url != null) {
+                    val type = if (url.substringBefore("?").endsWith(".m3u8", true)) {
+                        ExtractorLinkType.M3U8
+                    } else {
+                        ExtractorLinkType.VIDEO
+                    }
+                    media[url] = type
+                }
+            }
+
+            val mediaPattern = Regex(
+                """(?i)["'](?:file|src|url)["']\\s*[:=]\\s*["']([^"']+\\.(?:m3u8|mp4|m4v)(?:\\?[^"']*)?)["']"""
+            )
+            mediaPattern.findAll(html).forEach { match ->
+                val url = resolveMedia(match.groupValues.getOrNull(1))
+                if (url != null) {
+                    val type = if (url.substringBefore("?").endsWith(".m3u8", true)) {
+                        ExtractorLinkType.M3U8
+                    } else {
+                        ExtractorLinkType.VIDEO
+                    }
+                    media[url] = type
+                }
+            }
+
+            doc.select("track[src][kind*=sub], track[src][label]").forEach { track ->
+                val subUrl = runCatching { URI(embedUrl).resolve(track.attr("src")).toString() }.getOrNull()
+                    ?: return@forEach
+                if (!isSafeMediaUrl(subUrl)) return@forEach
+                val label = track.attr("label").ifBlank { track.attr("srclang").ifBlank { "Subtitle" } }
+                subtitleCallback(newSubtitleFile(label, subUrl))
+            }
+
+            media.forEach { (url, type) ->
+                callback(
+                    newExtractorLink("VikingFile", "VikingFile", url, type = type) {
+                        this.quality = Qualities.Unknown.value
+                        this.referer = embedUrl
+                        this.headers = mapOf("Referer" to embedUrl)
+                    }
+                )
+            }
+            media.isNotEmpty()
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
@@ -603,6 +686,8 @@ class PusatFilm : MainAPI() {
                     embedUrl.contains("playhydrax.com", ignoreCase = true) ||
                         embedUrl.contains("abyssplayer.com", ignoreCase = true) ->
                         extractAbyss(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                    runCatching { URI(embedUrl).host?.endsWith("vikingfile.com", ignoreCase = true) == true }.getOrDefault(false) ->
+                        extractVikingFile(embedUrl, pageUrl, subtitleCallback, trackingCallback)
                     else -> loadExtractor(embedUrl, pageUrl, subtitleCallback, trackingCallback)
                 }
             } catch (_: Exception) {
