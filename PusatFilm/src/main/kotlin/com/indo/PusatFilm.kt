@@ -433,36 +433,81 @@ class PusatFilm : MainAPI() {
         return uri.toString()
     }
 
+    private fun extractObjectAfterKey(raw: String, key: String): String? {
+        val keyIndex = raw.indexOf("\"$key\"")
+        if (keyIndex == -1) return null
+        val braceStart = raw.indexOf('{', keyIndex + key.length + 2)
+        if (braceStart == -1) return null
+
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for (i in braceStart until raw.length) {
+            val c = raw[i]
+            if (escaped) {
+                escaped = false
+                continue
+            }
+            if (c == '\\\\') {
+                if (inString) escaped = true
+                continue
+            }
+            if (c == '"') {
+                inString = !inString
+                continue
+            }
+            if (!inString) {
+                if (c == '{') depth++
+                if (c == '}') {
+                    depth--
+                    if (depth == 0) return raw.substring(braceStart, i + 1)
+                }
+            }
+        }
+        return null
+    }
+
     private fun extractCurrentEmbedUrl(
         pageText: String,
         pageUrl: String,
         episodeId: String?
     ): String? {
         val raw = unescapePlaybackPayload(pageText)
+        val playbackObjects = listOfNotNull(
+            extractObjectAfterKey(raw, "watch"),
+            extractObjectAfterKey(raw, "gate")
+        )
 
+        // Prefer the embed belonging to the selected episode/movie playback object.
         if (!episodeId.isNullOrBlank()) {
-            val pattern = "\"id\"\\s*:\\s*" + Regex.escape(episodeId) +
-                "\\s*,[\\s\\S]{0,900}?\"embedUrl\"\\s*:\\s*\"([^\"]+)\""
-            val match = Regex(pattern).find(raw)
-            val candidate = match?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
-            if (candidate != null) return candidate
+            val matchingObject = playbackObjects.firstOrNull {
+                Regex(""""episodeId"\\s*:\\s*"${Regex.escape(episodeId)}"|""episodeId"\\s*:\\s*${Regex.escape(episodeId)}""")
+                    .containsMatchIn(it)
+            }
+            val matchedEmbed = matchingObject?.let {
+                Regex(""""embedUrl"\\s*:\\s*"([^"]+)"""")
+                    .find(it)?.groupValues?.getOrNull(1)
+            }?.let { normalizePlaybackUrl(it) }
+            if (matchedEmbed != null) return matchedEmbed
         }
 
-        if (pageUrl.contains("/movie/")) {
-            val nearWatch = Regex(""""embedUrl"\s*:\s*"([^"]+)"[\s\S]{0,200}"(?:gate|watch)"""")
+        // Movies and series must use an embed inside the explicit watch/gate object.
+        // Never fall back to the first arbitrary embedUrl: that may be a trailer.
+        val playbackEmbed = playbackObjects.asSequence()
+            .mapNotNull { obj ->
+                Regex(""""embedUrl"\\s*:\\s*"([^"]+)"""")
+                    .find(obj)?.groupValues?.getOrNull(1)
+            }
+            .mapNotNull { normalizePlaybackUrl(it) }
+            .firstOrNull()
+        if (playbackEmbed != null) return playbackEmbed
+
+        // A direct iframe is retained only for non-movie pages; movie pages can contain trailer iframes.
+        if (!pageUrl.contains("/movie/")) {
+            return Regex("""<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
                 .find(raw)?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
-            if (nearWatch != null) return nearWatch
-
-            val movieEmbed = Regex(""""embedUrl"\s*:\s*"([^"]+)"""")
-                .findAll(raw)
-                .mapNotNull { it.groupValues.getOrNull(1)?.let { url -> normalizePlaybackUrl(url) } }
-                .firstOrNull()
-            if (movieEmbed != null) return movieEmbed
         }
-
-        val iframe = Regex("""<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-            .find(raw)?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
-        return iframe
+        return null
     }
 
     private fun extractPlaybackIds(pageText: String): PlaybackIds? {
