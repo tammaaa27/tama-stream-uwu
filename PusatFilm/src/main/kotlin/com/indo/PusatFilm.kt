@@ -521,11 +521,7 @@ class PusatFilm : MainAPI() {
                     ).text
 
                     val resJson = JSONObject(res)
-                    var targetUrl = resJson.optString("u").trim()
-                    if (targetUrl.isBlank()) continue
-                    if (targetUrl.startsWith("//")) {
-                        targetUrl = "https:$targetUrl"
-                    }
+                    val targetUrl = normalizePlaybackUrl(resJson.optString("u").trim()) ?: continue
 
                     if (targetUrl.contains("playhydrax.com") || targetUrl.contains("abyssplayer.com")) {
                         extractAbyss(targetUrl, embedUrl, subtitleCallback, callback)
