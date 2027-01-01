@@ -10,6 +10,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import org.jsoup.nodes.Element
 import java.net.URLEncoder
+import java.net.URI
 import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -235,6 +236,37 @@ class Dutamovie21 : MainAPI() {
         }
     }
 
+    private fun normalizeAbyssPlayerUrl(input: String): String {
+        return runCatching {
+            val uri = URI(input)
+            val host = uri.host?.lowercase().orEmpty()
+            val supportedHosts = listOf(
+                "abyssplayer.com", "abysscdn.com", "short.icu",
+                "embedplayabyss.top", "playhydrax.com", "abyss.to"
+            )
+            if (supportedHosts.none { host == it || host.endsWith(".$it") }) return input
+
+            val queryId = uri.rawQuery.orEmpty().split("&")
+                .firstOrNull { it.startsWith("v=") }
+                ?.substringAfter("=")
+            val id = queryId?.takeIf { it.matches(Regex("[\\w-]+")) }
+                ?: uri.path.trim('/').substringAfterLast('/')
+                    .takeIf { it.matches(Regex("[\\w-]+")) }
+                ?: return input
+
+            val playerHost = if (host.endsWith(".abyssplayer.com")) host else "player.abyssplayer.com"
+            "https://$playerHost/?v=$id"
+        }.getOrDefault(input)
+    }
+
+    private fun resolveAbyssUrl(base: String, value: String): String? {
+        if (value.isBlank()) return null
+        return runCatching {
+            val target = URI(value.trim())
+            if (target.isAbsolute) target.toString() else URI(base).resolve(target).toString()
+        }.getOrNull()
+    }
+
     // AbyssPlayer stores its media configuration in a base64 JSON object.
     // Newer player versions encrypt the media JSON with AES-CTR and expose
     // separate audio files alongside the video HLS playlist.
@@ -243,10 +275,11 @@ class Dutamovie21 : MainAPI() {
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
+        val playerUrl = normalizeAbyssPlayerUrl(url)
         val pageHeaders = mapOf(
             "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
         )
-        val response = app.get(url, referer = url, headers = pageHeaders)
+        val response = app.get(playerUrl, referer = playerUrl, headers = pageHeaders)
         val html = response.text
         val encoded = Regex("""(?:const|var)\s+datas\s*=\s*"([^"]+)"""")
             .find(html)?.groupValues?.getOrNull(1) ?: return false
@@ -287,10 +320,11 @@ class Dutamovie21 : MainAPI() {
         }
 
         val hls = media.getAsJsonObject("hls") ?: return false
-        val playerHeaders = mapOf(
-            "Referer" to url,
-            "Origin" to "https://abyssplayer.com"
-        )
+        val playerOrigin = runCatching {
+            val uri = URI(playerUrl)
+            "${uri.scheme}://${uri.host}"
+        }.getOrDefault("https://player.abyssplayer.com")
+        val playerHeaders = mapOf("Referer" to playerUrl, "Origin" to playerOrigin)
         val audioTracks = hls.getAsJsonArray("sources")?.mapNotNull { item ->
             val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
             val language = source.get("language")?.takeIf { !it.isJsonNull }?.asString
@@ -298,7 +332,7 @@ class Dutamovie21 : MainAPI() {
             val rawAudio = source.get("url")?.takeIf { !it.isJsonNull }?.asString
                 ?: source.get("file")?.takeIf { !it.isJsonNull }?.asString
                 ?: return@mapNotNull null
-            val audioUrl = fixUrlNull(rawAudio) ?: return@mapNotNull null
+            val audioUrl = resolveAbyssUrl(playerUrl, rawAudio) ?: return@mapNotNull null
             newAudioFile(audioUrl) { headers = playerHeaders }
         }.orEmpty()
 
@@ -318,13 +352,13 @@ class Dutamovie21 : MainAPI() {
 
         var emitted = false
         videoUrls.forEach { rawVideo ->
-            val videoUrl = fixUrlNull(rawVideo) ?: return@forEach
+            val videoUrl = resolveAbyssUrl(playerUrl, rawVideo) ?: return@forEach
             @Suppress("DEPRECATION")
             val link = ExtractorLink(
                 source = name,
                 name = "AbyssPlayer",
                 url = videoUrl,
-                referer = url,
+                referer = playerUrl,
                 quality = Qualities.Unknown.value,
                 type = ExtractorLinkType.M3U8,
                 headers = playerHeaders,
