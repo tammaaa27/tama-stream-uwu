@@ -350,9 +350,34 @@ class Dutamovie21 : MainAPI() {
             if (rawVideo.contains(".m3u8", ignoreCase = true)) videoUrls.add(rawVideo)
         }
 
-        var emitted = false
+        val playableSources = mutableListOf<Pair<String, ExtractorLinkType>>()
         videoUrls.forEach { rawVideo ->
             val videoUrl = resolveAbyssUrl(playerUrl, rawVideo) ?: return@forEach
+            playableSources.add(videoUrl to ExtractorLinkType.M3U8)
+        }
+
+        // Some AbyssPlayer configurations expose MP4 files instead of HLS.
+        // Keep these available as a fallback rather than returning no links.
+        media.getAsJsonObject("mp4")?.getAsJsonArray("sources")?.forEach { item ->
+            val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+            val rawFile = source.get("file")?.takeIf { !it.isJsonNull }?.asString
+            val fileUrl = rawFile?.let { resolveAbyssUrl(playerUrl, it) }?.let { resolved ->
+                if (resolved.contains("?")) "$resolved&ext=.mp4" else "$resolved?ext=.mp4"
+            }
+            val directUrl = if (fileUrl == null) {
+                val base = source.get("url")?.takeIf { !it.isJsonNull }?.asString
+                val path = source.get("path")?.takeIf { !it.isJsonNull }?.asString
+                if (base.isNullOrBlank() || path.isNullOrBlank() || base.contains("sssrr.org")) {
+                    null
+                } else {
+                    resolveAbyssUrl(playerUrl, base.trimEnd('/') + "/" + path.trimStart('/'))
+                }
+            } else null
+            (fileUrl ?: directUrl)?.let { playableSources.add(it to ExtractorLinkType.VIDEO) }
+        }
+
+        var emitted = false
+        playableSources.distinctBy { it.first }.forEach { (videoUrl, linkType) ->
             @Suppress("DEPRECATION")
             val link = ExtractorLink(
                 source = name,
@@ -360,7 +385,7 @@ class Dutamovie21 : MainAPI() {
                 url = videoUrl,
                 referer = playerUrl,
                 quality = Qualities.Unknown.value,
-                type = ExtractorLinkType.M3U8,
+                type = linkType,
                 headers = playerHeaders,
                 audioTracks = audioTracks
             )
@@ -408,9 +433,10 @@ class Dutamovie21 : MainAPI() {
                 } else embed
 
                 if (iframe.isBlank() || !seenEmbeds.add(iframe)) return@forEach
-                val isAbyss = iframe.contains("abyssplayer.com", ignoreCase = true) ||
-                    iframe.contains("short.icu", ignoreCase = true) ||
-                    iframe.contains("playhydrax.com", ignoreCase = true)
+                val isAbyss = listOf(
+                    "abyssplayer.com", "abysscdn.com", "short.icu",
+                    "embedplayabyss.top", "playhydrax.com", "abyss.to"
+                ).any { iframe.contains(it, ignoreCase = true) }
                 val abyssLoaded = if (isAbyss) {
                     runCatching { loadAbyssPlayer(iframe, subtitleCallback, extractorCallback) }.getOrDefault(false)
                 } else false
