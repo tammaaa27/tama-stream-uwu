@@ -448,7 +448,7 @@ class PusatFilm : MainAPI() {
                 escaped = false
                 continue
             }
-            if (c == '\\\\') {
+            if (c == '\\') {
                 if (inString) escaped = true
                 continue
             }
@@ -481,11 +481,11 @@ class PusatFilm : MainAPI() {
         // Prefer the embed belonging to the selected episode/movie playback object.
         if (!episodeId.isNullOrBlank()) {
             val matchingObject = playbackObjects.firstOrNull {
-                Regex(""""episodeId"\\s*:\\s*"${Regex.escape(episodeId)}"|""episodeId"\\s*:\\s*${Regex.escape(episodeId)}""")
+                Regex("\"episodeId\"\\\\s*:\\\\s*(?:\"${Regex.escape(episodeId)}\"|${Regex.escape(episodeId)})")
                     .containsMatchIn(it)
             }
             val matchedEmbed = matchingObject?.let {
-                Regex(""""embedUrl"\\s*:\\s*"([^"]+)"""")
+                Regex(""""embedUrl"\s*:\s*"([^"]+)"""")
                     .find(it)?.groupValues?.getOrNull(1)
             }?.let { normalizePlaybackUrl(it) }
             if (matchedEmbed != null) return matchedEmbed
