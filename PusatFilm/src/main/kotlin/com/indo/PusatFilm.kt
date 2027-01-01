@@ -620,7 +620,7 @@ class PusatFilm : MainAPI() {
             }
 
             val mediaPattern = Regex(
-                """(?i)["'](?:file|src|url)["']\\s*[:=]\\s*["']([^"']+\\.(?:m3u8|mp4|m4v)(?:\\?[^"']*)?)["']"""
+                """(?i)["'](?:file|src|url)["']\s*[:=]\s*["']([^"']+\.(?:m3u8|mp4|m4v)(?:\?[^"']*)?)["']"""
             )
             mediaPattern.findAll(html).forEach { match ->
                 val url = resolveMedia(match.groupValues.getOrNull(1))
