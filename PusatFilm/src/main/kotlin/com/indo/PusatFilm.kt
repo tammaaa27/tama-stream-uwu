@@ -128,7 +128,7 @@ class PusatFilm : MainAPI() {
     private fun qualityFromHints(vararg values: String?): Int {
         val text = values.filterNotNull().joinToString(" ").lowercase()
         if (text.contains("4k") || text.contains("2160")) return Qualities.P2160.value
-        val match = Regex("""(?<!\\d)(1440|1080|720|480|360|240|144)\\s*p?(?!\\d)""")
+        val match = Regex("""(?<!\d)(1440|1080|720|480|360|240|144)\s*p?(?!\d)""")
             .find(text)?.groupValues?.getOrNull(1)?.toIntOrNull()
         return match ?: Qualities.Unknown.value
     }
@@ -876,7 +876,7 @@ class PusatFilm : MainAPI() {
 
                     runCatching { collectCandidates(JSONObject(responseText)) }
                     if (candidates.isEmpty()) {
-                        Regex("""https?://[^"'<>\\s]+""").findAll(responseText).forEach {
+                        Regex("""https?://[^"'<>\s]+""").findAll(responseText).forEach {
                             normalizePlaybackUrl(it.value.trimEnd(',', ';', ')', ']', '}'))
                                 ?.let { url -> candidates.add(url) }
                         }
