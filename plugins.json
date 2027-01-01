@@ -156,7 +156,7 @@
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/PusatFilm.cs3",
         "status": 3,
-        "version": 15,
+        "version": 16,
         "name": "PusatFilm",
         "internalName": "PusatFilm",
         "authors": [
@@ -164,7 +164,7 @@
             "Hexated"
         ],
         "description": "Pusat Film - Indonesian movies and TV series",
-        "fileSize": 57888,
+        "fileSize": 71098,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -174,6 +174,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=new3.pusatfilm21info.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-629a7df119eee2cc05cb2269014bba5f2a89359d84e612098f0bf6846aefb213"
+        "fileHash": "sha256-bcf4c496b41e8cfc4fea73b9ba431ab9f35c0a3724e2b1fb167dd13640696a9a"
     }
 ]
