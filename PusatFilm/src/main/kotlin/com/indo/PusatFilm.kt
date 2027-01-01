@@ -303,105 +303,179 @@ class PusatFilm : MainAPI() {
         return emptyList()
     }
 
+    private data class PlaybackIds(
+        val titleId: String,
+        val episodeId: String?
+    )
+
+    private fun unescapePlaybackPayload(value: String): String {
+        return value
+            .replace("\\u0026", "&")
+            .replace("\\/", "/")
+            .replace("\\\"", "\"")
+    }
+
+    private fun normalizePlaybackUrl(raw: String): String? {
+        var value = raw.trim()
+            .replace("\\u0026", "&")
+            .replace("\\/", "/")
+            .replace("&amp;", "&")
+        if (value.startsWith("//")) value = "https:$value"
+        if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) return null
+
+        val host = runCatching { URI(value).host?.lowercase() }.getOrNull() ?: return null
+        // The site also exposes trailer/preview embeds. Never send YouTube players to CloudStream.
+        if (host.contains("youtube") || host == "youtu.be" || host.endsWith(".youtu.be")) return null
+        if (host.contains("pusatfilm21info.com")) return null
+        return value
+    }
+
+    private fun extractCurrentEmbedUrl(
+        pageText: String,
+        pageUrl: String,
+        episodeId: String?
+    ): String? {
+        val raw = unescapePlaybackPayload(pageText)
+
+        if (!episodeId.isNullOrBlank()) {
+            val pattern = "\"id\"\\s*:\\s*" + Regex.escape(episodeId) +
+                "\\s*,[\\s\\S]{0,900}?\"embedUrl\"\\s*:\\s*\"([^\"]+)\""
+            val match = Regex(pattern).find(raw)
+            val candidate = match?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
+            if (candidate != null) return candidate
+        }
+
+        if (pageUrl.contains("/movie/")) {
+            val nearWatch = Regex(""""embedUrl"\s*:\s*"([^"]+)"[\s\S]{0,200}"(?:gate|watch)"""")
+                .find(raw)?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
+            if (nearWatch != null) return nearWatch
+
+            val movieEmbed = Regex(""""embedUrl"\s*:\s*"([^"]+)"""")
+                .findAll(raw)
+                .mapNotNull { it.groupValues.getOrNull(1)?.let { url -> normalizePlaybackUrl(url) } }
+                .firstOrNull()
+            if (movieEmbed != null) return movieEmbed
+        }
+
+        val iframe = Regex("""<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+            .find(raw)?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
+        return iframe
+    }
+
+    private fun extractPlaybackIds(pageText: String): PlaybackIds? {
+        val raw = unescapePlaybackPayload(pageText)
+        val watchMatch = Regex(
+            """"watch"\s*:\s*\{\s*"titleId"\s*:\s*(\d+)\s*,\s*"episodeId"\s*:\s*(\d+|null)"""
+        ).find(raw) ?: Regex(
+            """"gate"\s*:\s*\{\s*"titleId"\s*:\s*(\d+)\s*,\s*"episodeId"\s*:\s*(\d+|null)"""
+        ).find(raw)
+
+        if (watchMatch != null) {
+            return PlaybackIds(
+                titleId = watchMatch.groupValues[1],
+                episodeId = watchMatch.groupValues[2].takeUnless { it == "null" }
+            )
+        }
+
+        val titleId = Regex("""(?:/api/download\?titleId=|"titleId"\s*:\s*)(\d+)""")
+            .find(raw)?.groupValues?.getOrNull(1) ?: return null
+        return PlaybackIds(titleId, null)
+    }
+
+    private suspend fun requestPlaybackEmbed(
+        pageUrl: String,
+        ids: PlaybackIds
+    ): String? {
+        return try {
+            val episodeValue = ids.episodeId ?: "null"
+            val actionPayload = "[" + ids.titleId + "," + episodeValue + "]"
+            val response = app.post(
+                pageUrl,
+                headers = mapOf(
+                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+                    "Next-Action" to "60225cb4388cd0763a1a0b5c816602934252d11602",
+                    "Content-Type" to "text/plain;charset=UTF-8",
+                    "Accept" to "text/x-component",
+                    "Origin" to mainUrl,
+                    "Referer" to pageUrl
+                ),
+                json = JsonAsString(actionPayload)
+            ).text
+
+            val embed = Regex(""""embedUrl"\s*:\s*"([^"]+)"""")
+                .find(unescapePlaybackPayload(response))
+                ?.groupValues?.getOrNull(1)
+            embed?.let { normalizePlaybackUrl(it) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        val embedFromData = Regex("""#embedUrl=(https?://[^\s&]+)""").find(data)?.groupValues?.getOrNull(1)
-        val directShare = embedFromData?.let { Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").find(it)?.groupValues?.getOrNull(1) }
-        val refererUrl = data.substringBefore("#")
-
+        val pageUrl = data.substringBefore("#")
         var foundAny = false
-        if (!directShare.isNullOrBlank()) {
-            extractKotakAjaib(directShare, refererUrl, subtitleCallback) { link ->
-                foundAny = true
-                callback(link)
-            }
-            if (foundAny) return true
-        } else if (!embedFromData.isNullOrBlank()) {
-            if (embedFromData.contains("playhydrax.com") || embedFromData.contains("abyssplayer.com")) {
-                if (extractAbyss(embedFromData, refererUrl, subtitleCallback, callback)) return true
-            } else {
-                loadExtractor(embedFromData, refererUrl, subtitleCallback, callback)
-                return true
-            }
+        val trackingCallback: (ExtractorLink) -> Unit = { link ->
+            foundAny = true
+            callback(link)
         }
 
-        val pageText = try {
-            app.get(refererUrl, headers = headers).text
-        } catch (_: Exception) { "" }
-        if (pageText.isBlank()) return foundAny
+        suspend fun dispatchEmbed(rawUrl: String) {
+            val embedUrl = normalizePlaybackUrl(rawUrl) ?: return
+            val share = Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""")
+                .find(embedUrl)?.groupValues?.getOrNull(1)
 
-        val unescaped = pageText.replace("\\\"", "\"").replace("\\/", "/")
-
-        val activeShare = Regex("""["']embedUrl["']:\s*["']https?://kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").find(unescaped)?.groupValues?.getOrNull(1)
-
-        val shares = if (!activeShare.isNullOrBlank()) {
-            listOf(activeShare)
-        } else {
-            Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").findAll(unescaped)
-                .map { it.groupValues[1] }
-                .distinct()
-                .take(2)
-                .toList()
-        }
-
-        for (share in shares) {
-            extractKotakAjaib(share, refererUrl, subtitleCallback, callback)
-        }
-
-        if (shares.isEmpty() && activeShare.isNullOrBlank()) {
-            val gateMatch = Regex(""""gate"\s*:\s*\{"titleId"\s*:\s*(\d+)\s*,\s*"episodeId"\s*:\s*(\d+)\}""").find(unescaped)
-                ?: Regex(""""titleId"\s*:\s*(\d+)\s*,\s*"episodeId"\s*:\s*(\d+)""").find(unescaped)
-            if (gateMatch != null) {
-                val titleId = gateMatch.groupValues[1].toIntOrNull()
-                val episodeId = gateMatch.groupValues[2].toIntOrNull()
-                if (titleId != null && episodeId != null) {
-                    try {
-                        val actionPayload = "[$titleId,$episodeId]"
-                        val actionRes = app.post(
-                            refererUrl,
-                            headers = mapOf(
-                                "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-                                "Next-Action" to "60a2b66e983b238072e46c78cb7ec6ecf3696283d1",
-                                "Content-Type" to "application/json",
-                                "Accept" to "text/x-component"
-                            ),
-                            json = JsonAsString(actionPayload)
-                        ).text
-                        val actionEmbed = Regex(""""embedUrl"\s*:\s*"([^"]+)"""").find(actionRes)?.groupValues?.getOrNull(1)
-                        if (!actionEmbed.isNullOrBlank()) {
-                            val actionShare = Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""").find(actionEmbed)?.groupValues?.getOrNull(1)
-                            if (!actionShare.isNullOrBlank()) {
-                                extractKotakAjaib(actionShare, refererUrl, subtitleCallback, callback)
-                            } else if (actionEmbed.contains("playhydrax.com") || actionEmbed.contains("abyssplayer.com")) {
-                                extractAbyss(actionEmbed, refererUrl, subtitleCallback, callback)
-                            } else {
-                                loadExtractor(actionEmbed, refererUrl, subtitleCallback, callback)
-                            }
-                        }
-                    } catch (_: Exception) {}
+            when {
+                !share.isNullOrBlank() -> {
+                    extractKotakAjaib(share, pageUrl, subtitleCallback, trackingCallback)
+                }
+                embedUrl.contains("playhydrax.com", ignoreCase = true) ||
+                    embedUrl.contains("abyssplayer.com", ignoreCase = true) -> {
+                    extractAbyss(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                }
+                else -> {
+                    loadExtractor(embedUrl, pageUrl, subtitleCallback, trackingCallback)
                 }
             }
         }
 
-        val otherEmbeds = Regex("""["']embedUrl["']:\s*["'](https?://[^"']+)["']""").findAll(unescaped)
-            .map { it.groupValues[1] }
-            .filter { !it.contains("kotakajaib.me") }
-            .distinct()
-            .toList()
+        // Episode entries may already carry the exact embed URL.
+        val fragmentEmbed = Regex("""#embedUrl=(https?://\S+)""")
+            .find(data)?.groupValues?.getOrNull(1)
+        if (!fragmentEmbed.isNullOrBlank()) {
+            dispatchEmbed(fragmentEmbed)
+            if (foundAny) return true
+        }
 
-        for (otherEmbed in otherEmbeds) {
-            if (otherEmbed.contains("playhydrax.com") || otherEmbed.contains("abyssplayer.com")) {
-                extractAbyss(otherEmbed, refererUrl, subtitleCallback, callback)
-            } else {
-                loadExtractor(otherEmbed, refererUrl, subtitleCallback, callback)
+        val pageText = try {
+            app.get(pageUrl, headers = headers).text
+        } catch (_: Exception) {
+            ""
+        }
+        if (pageText.isBlank()) return foundAny
+
+        val unescaped = unescapePlaybackPayload(pageText)
+        val currentEmbed = extractCurrentEmbedUrl(unescaped, pageUrl, null)
+        if (!currentEmbed.isNullOrBlank()) {
+            dispatchEmbed(currentEmbed)
+            if (foundAny) return true
+        }
+
+        // The current site now uses a nullable episodeId for movie playback and a new
+        // Next.js server-action identifier. Resolve the selected movie/episode explicitly.
+        val ids = extractPlaybackIds(unescaped)
+        if (ids != null) {
+            val actionEmbed = requestPlaybackEmbed(pageUrl, ids)
+            if (!actionEmbed.isNullOrBlank() && actionEmbed != currentEmbed) {
+                dispatchEmbed(actionEmbed)
             }
         }
 
-        return true
+        return foundAny
     }
 
     private suspend fun extractKotakAjaib(
