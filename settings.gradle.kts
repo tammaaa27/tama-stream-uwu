@@ -1,7 +1,7 @@
 rootProject.name = "Tama-Stream-UWU"
 
 // Automatically include new extension modules added as top-level directories.
-val disabled = listOf<String>()
+val disabled = listOf("Dutamovie21")
 
 File(rootDir, ".").eachDir { dir ->
     if (!disabled.contains(dir.name) && File(dir, "build.gradle.kts").exists()) {
