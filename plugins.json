@@ -10,7 +10,7 @@
             "Asm0d3usX"
         ],
         "description": "Dutamovie21 - Indonesian movies and TV series",
-        "fileSize": 36676,
+        "fileSize": 37050,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -21,28 +21,28 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=dutamovie21.stream&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-42ab163567e387491d4263fc3982bbda64a5ed094b1e208e14484b2704af57fc"
+        "fileHash": "sha256-e8610e5c626fb0c276d2540fbcd9003254a6444a57593aca3b78a812d0a9f95e"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Idlix.cs3",
         "status": 3,
-        "version": 13,
+        "version": 14,
         "name": "Idlix",
         "internalName": "Idlix",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 67476,
+        "fileSize": 67992,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
             "Movie",
             "TvSeries"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://z3.idlixku.com&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=z3.idlixku.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-1104e36780d7338436ab742bb6cba64f40edaa1401547fd2b4afc2c1f4cb6eaf"
+        "fileHash": "sha256-d6220034b9ddc86300da5f6616a96be19c730d9c09df6d9296b4fa5156422027"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuramanime.cs3",
@@ -54,7 +54,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 27005,
+        "fileSize": 27936,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -64,7 +64,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://v21.kuramanime.bet&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-4c64ce98a6fcff382a001b012449a8969ba179d4b6f6a50a79170989d1e857ca"
+        "fileHash": "sha256-3695f3d03d536e37b79883346e6858e9940678cd3c411418ef3cff318d28cfc0"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Kuronime.cs3",
@@ -76,7 +76,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 29751,
+        "fileSize": 29881,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -86,28 +86,28 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://kuronime.sbs&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-c607a7afa2e7307e3fdf170d70c2464fae5fb3b9667ec4db3166003559e319d9"
+        "fileHash": "sha256-3e6be8b5deccba56742ed270c48951d936b288e4465065c0134d2f260098b5ed"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/LK21.cs3",
         "status": 3,
-        "version": 10,
+        "version": 11,
         "name": "LK21",
         "internalName": "LK21",
         "authors": [
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 37410,
+        "fileSize": 40384,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
             "TvSeries",
             "Movie"
         ],
-        "iconUrl": "https://www.google.com/s2/favicons?domain=https://tv9.nontondrama.my&sz=%size%",
+        "iconUrl": "https://www.google.com/s2/favicons?domain=tv1.nontondrama.vip&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-072d6824a878d2ea93c1bca18c2bdea8e89cd5c0bb2985e70e735a88443b6f4f"
+        "fileHash": "sha256-ed8664b8d3edc664260df1819972c820bb9b5041ce70cd99da91f44b673d6f8d"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/MovieBox.cs3",
@@ -119,7 +119,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 42466,
+        "fileSize": 42521,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -129,7 +129,7 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=themoviebox.org&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-898e34bca5ba97d60d437ba18898ba143bdb27138c509368d1ce324982fcc6c7"
+        "fileHash": "sha256-4661a635b182bfe3065ff2053a5342dfd0ef3fd1effe12bd76d365becac576fd"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/Otakudesu.cs3",
@@ -141,7 +141,7 @@
             "Tama Kun",
             "ExtremeBoy"
         ],
-        "fileSize": 39060,
+        "fileSize": 39065,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -151,12 +151,12 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=https://otakudesu.host&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-f24d6e5d60b4884a31287ce33923837a78d63a80b70dc53b27901c74fd84cddf"
+        "fileHash": "sha256-07634650e61037e9a49502fc633dbaf91e4dab9782513c3af62cf62dc43f7319"
     },
     {
         "url": "https://raw.githubusercontent.com/tammaaa27/tama-stream-uwu/builds/PusatFilm.cs3",
         "status": 3,
-        "version": 1,
+        "version": 2,
         "name": "PusatFilm",
         "internalName": "PusatFilm",
         "authors": [
@@ -164,7 +164,7 @@
             "Hexated"
         ],
         "description": "Pusat Film - Indonesian movies and TV series",
-        "fileSize": 36019,
+        "fileSize": 42214,
         "repositoryUrl": "https://github.com/tammaaa27/tama-stream-uwu",
         "language": "id",
         "tvTypes": [
@@ -174,6 +174,6 @@
         ],
         "iconUrl": "https://www.google.com/s2/favicons?domain=new3.pusatfilm21info.com&sz=%size%",
         "apiVersion": 1,
-        "fileHash": "sha256-748b309385678c45a9689ce50887d841067b696b59ac920ca2a89a410edebf12"
+        "fileHash": "sha256-3136491f880f60b2a84c97c5cd763f1b0d588ba46f3754ad8c6a8759a9611c93"
     }
 ]
