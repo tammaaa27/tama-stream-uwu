@@ -62,17 +62,19 @@ class PusatFilm : MainAPI() {
 
     private fun fixPosterUrl(raw: String): String? {
         val fixed = fixUrlNull(raw.trim()) ?: return null
-        val host = runCatching { URI(fixed).host?.lowercase() }.getOrNull() ?: return null
+        val uri = runCatching { URI(fixed) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase() ?: return null
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            uri.userInfo != null ||
+            (uri.port != -1 && uri.port != 443)) {
+            return null
+        }
         return fixed.takeIf {
             host == siteHost ||
                 host == "assets.pusatfilm21info.com" ||
                 host == "image.tmdb.org"
-        } && runCatching {
-            val uri = URI(fixed)
-            uri.scheme.equals("https", ignoreCase = true) &&
-                uri.userInfo == null &&
-                (uri.port == -1 || uri.port == 443)
-        }.getOrDefault(false)
+        }
+    }
 
     private fun isAllowedPlaybackHost(hostValue: String): Boolean {
         val host = hostValue.lowercase().trimEnd('.')
