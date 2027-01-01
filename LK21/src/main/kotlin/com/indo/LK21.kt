@@ -6,9 +6,16 @@ import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
-import com.lagradost.nicehttp.JsonAsString
 import org.json.JSONObject
 import org.jsoup.nodes.Element
+import android.util.Base64
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import java.net.URI
+import java.security.MessageDigest
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 class LK21 : MainAPI() {
     override var mainUrl = "https://tv1.nontondrama.vip"
@@ -258,53 +265,49 @@ class LK21 : MainAPI() {
         }
     }
 
-    private fun sanitizeAbyssPayload(enc: String): String? {
+
+    private fun resolveAbyssUrl(base: String, value: String): String? {
+        if (value.isBlank()) return null
+        return runCatching {
+            val target = URI(value.trim())
+            if (target.isAbsolute) target.toString() else URI(base).resolve(target).toString()
+        }.getOrNull()
+    }
+
+    private fun decodeAbyssMedia(encoded: String): JsonObject? {
         return try {
-            val rawBytes = android.util.Base64.decode(enc, android.util.Base64.DEFAULT)
-            val rawJsonStr = String(rawBytes, Charsets.ISO_8859_1)
-            val json = JSONObject(rawJsonStr)
-            val userId = json.optString("user_id")
-            val slug = json.optString("slug")
-            val md5Id = json.optString("md5_id")
-            val mediaStr = json.optString("media")
-            if (userId.isBlank() || slug.isBlank() || md5Id.isBlank() || mediaStr.isBlank()) return null
+            val rawBytes = Base64.decode(encoded, Base64.DEFAULT)
+            val wrapper = JsonParser.parseString(String(rawBytes, Charsets.ISO_8859_1)).asJsonObject
+            val rawMedia = wrapper.get("media") ?: return null
+            if (rawMedia.isJsonObject) return rawMedia.asJsonObject
+            if (!rawMedia.isJsonPrimitive || !rawMedia.asJsonPrimitive.isString) return null
 
-            val keyStr = "$userId:$slug:$md5Id"
-            val md5 = java.security.MessageDigest.getInstance("MD5").digest(keyStr.toByteArray(Charsets.UTF_8))
-            val md5Hex = md5.joinToString("") { "%02x".format(it) }
-            val keyBytes = md5Hex.toByteArray(Charsets.UTF_8)
-            val ivBytes = keyBytes.copyOfRange(0, 16)
-
-            val mediaBytes = ByteArray(mediaStr.length) { mediaStr[it].code.toByte() }
-            val cipher = javax.crypto.Cipher.getInstance("AES/CTR/NoPadding")
-            val keySpec = javax.crypto.spec.SecretKeySpec(keyBytes, "AES")
-            val ivSpec = javax.crypto.spec.IvParameterSpec(ivBytes)
-            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, keySpec, ivSpec)
-            val decryptedBytes = cipher.doFinal(mediaBytes)
-            val decryptedJsonStr = String(decryptedBytes, Charsets.UTF_8)
-
-            val mediaObj = JSONObject(decryptedJsonStr)
-            val mp4 = mediaObj.optJSONObject("mp4") ?: return null
-            val sources = mp4.optJSONArray("sources") ?: return null
-            val newSources = org.json.JSONArray()
-            for (i in 0 until sources.length()) {
-                val src = sources.optJSONObject(i) ?: continue
-                if (src.has("sub") && src.optString("sub").isNotBlank()) {
-                    newSources.put(src)
+            val userId = wrapper.get("user_id")?.takeUnless { it.isJsonNull }?.asString ?: return null
+            val slug = wrapper.get("slug")?.takeUnless { it.isJsonNull }?.asString ?: return null
+            val md5Id = wrapper.get("md5_id")?.takeUnless { it.isJsonNull }?.asString ?: return null
+            val seed = "$userId:$slug:$md5Id"
+            val firstDot = seed.indexOf('.')
+            val cleaned = (if (firstDot == -1) seed else seed.removeRange(firstDot, firstDot + 1))
+                .replace(":", "")
+                .replace("-", "")
+            val keySource = if (cleaned.isNotEmpty() && cleaned.all { it.isDigit() }) {
+                ByteArray(seed.length) { index ->
+                    val character = seed[index]
+                    if (character.isDigit()) character.digitToInt().toByte() else character.code.toByte()
                 }
+            } else {
+                seed.toByteArray(Charsets.UTF_8)
             }
-            mp4.put("sources", newSources)
-
-            val newMediaStr = mediaObj.toString()
-            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, keySpec, ivSpec)
-            val reEncryptedBytes = cipher.doFinal(newMediaStr.toByteArray(Charsets.UTF_8))
-            val reEncryptedBin = StringBuilder(reEncryptedBytes.size)
-            for (b in reEncryptedBytes) {
-                reEncryptedBin.append((b.toInt() and 0xFF).toChar())
+            val key = MessageDigest.getInstance("MD5").digest(keySource)
+                .joinToString("") { "%02x".format(it) }
+                .toByteArray(Charsets.US_ASCII)
+            val encryptedBytes = rawMedia.asString.toByteArray(Charsets.ISO_8859_1)
+            val decrypted = Cipher.getInstance("AES/CTR/NoPadding").run {
+                init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(key.copyOfRange(0, 16)))
+                doFinal(encryptedBytes)
             }
-            json.put("media", reEncryptedBin.toString())
-            val finalJsonBytes = json.toString().toByteArray(Charsets.ISO_8859_1)
-            android.util.Base64.encodeToString(finalJsonBytes, android.util.Base64.NO_WRAP)
+            val decoded = JsonParser.parseString(String(decrypted, Charsets.UTF_8))
+            if (decoded.isJsonObject) decoded.asJsonObject else null
         } catch (_: Exception) {
             null
         }
@@ -338,98 +341,110 @@ class LK21 : MainAPI() {
         }
     }
 
-    private suspend fun extractHydrax(
+
+    private suspend fun extractAbyssPlayer(
         embedUrl: String,
-        playerUrl: String,
+        refererUrl: String,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
     ): Boolean {
-        try {
-            val areq = app.get(
+        return try {
+            val html = app.get(
                 embedUrl,
                 headers = mapOf(
                     "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-                    "Referer" to playerUrl
+                    "Referer" to refererUrl
                 )
             ).text
+            val encoded = Regex("""(?:const|var|let)\s+datas\s*=\s*["']([^"']+)["']""")
+                .find(html)?.groupValues?.getOrNull(1)
+                ?: return fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
 
-            val enc = Regex("""const\s+datas\s*=\s*"([^"]*)"""").find(areq)?.groupValues?.getOrNull(1) ?: return false
+            extractAbyssSubtitles(encoded, subtitleCallback)
+            val media = decodeAbyssMedia(encoded)
+                ?: return fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
+            val hls = media.get("hls")?.takeIf { it.isJsonObject }?.asJsonObject
+            val videoUrls = linkedMapOf<String, ExtractorLinkType>()
 
-            extractAbyssSubtitles(enc, subtitleCallback)
-
-            val jsonPayload = JSONObject().put("text", enc).toString()
-            var decRes = app.post(
-                "https://enc-dec.app/api/dec-abyss",
-                headers = mapOf(
-                    "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-                    "Content-Type" to "application/json",
-                    "Origin" to "https://playhydrax.com",
-                    "Referer" to "https://playhydrax.com/"
-                ),
-                json = JsonAsString(jsonPayload)
-            ).text
-
-            var decJson = JSONObject(decRes)
-            var result = decJson.optJSONObject("result")
-            if (result == null || decJson.optInt("status") != 200) {
-                val sanitizedEnc = sanitizeAbyssPayload(enc)
-                if (sanitizedEnc != null) {
-                    val sanitizedPayload = JSONObject().put("text", sanitizedEnc).toString()
-                    decRes = app.post(
-                        "https://enc-dec.app/api/dec-abyss",
-                        headers = mapOf(
-                            "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
-                            "Content-Type" to "application/json",
-                            "Origin" to "https://playhydrax.com",
-                            "Referer" to "https://playhydrax.com/"
-                        ),
-                        json = JsonAsString(sanitizedPayload)
-                    ).text
-                    decJson = JSONObject(decRes)
-                    result = decJson.optJSONObject("result")
+            fun addVideo(raw: String?, type: ExtractorLinkType) {
+                val resolved = raw?.takeIf { it.isNotBlank() }?.let { resolveAbyssUrl(embedUrl, it) } ?: return
+                if (resolved.startsWith("https://") || resolved.startsWith("http://")) {
+                    videoUrls[resolved] = type
                 }
             }
 
-            if (result == null) return false
-            val sources = result.optJSONArray("sources") ?: return false
-
-            val parsedSources = mutableListOf<Pair<ExtractorLink, Int>>()
-            for (i in 0 until sources.length()) {
-                val srcObj = sources.optJSONObject(i) ?: continue
-                if (!srcObj.optBoolean("status", true)) continue
-                val srcUrl = srcObj.optString("url")
-                if (srcUrl.isBlank() || !srcUrl.startsWith("http")) continue
-                val type = srcObj.optString("type")
-                val q = when {
-                    type.contains("1080") -> Qualities.P1080.value
-                    type.contains("720") -> Qualities.P720.value
-                    type.contains("480") -> Qualities.P480.value
-                    type.contains("360") -> Qualities.P360.value
-                    else -> Qualities.Unknown.value
+            listOf("file", "url").forEach { key ->
+                val raw = hls?.get(key)
+                    ?.takeIf { !it.isJsonNull && it.isJsonPrimitive && it.asJsonPrimitive.isString }
+                    ?.asString
+                addVideo(raw, ExtractorLinkType.M3U8)
+            }
+            hls?.get("sources")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { item ->
+                val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+                val language = source.get("language")?.takeUnless { it.isJsonNull }?.asString
+                if (!language.isNullOrBlank()) return@forEach
+                val raw = source.get("file")?.takeUnless { it.isJsonNull }?.asString
+                    ?: source.get("url")?.takeUnless { it.isJsonNull }?.asString
+                if (raw?.contains(".m3u8", ignoreCase = true) == true) {
+                    addVideo(raw, ExtractorLinkType.M3U8)
                 }
-                val link = newExtractorLink(
-                    "Hydrax",
-                    "Hydrax $type",
-                    srcUrl,
-                    type = ExtractorLinkType.VIDEO
-                ) {
-                    this.quality = q
-                    this.referer = "https://abyssplayer.com/"
-                    this.headers = mapOf(
-                        "Referer" to "https://abyssplayer.com/"
-                    )
-                }
-                parsedSources.add(Pair(link, q))
             }
 
-            var found = false
-            parsedSources.sortedByDescending { it.second }.forEach { (link, _) ->
-                callback(link)
-                found = true
+            val mp4 = media.get("mp4")?.takeIf { it.isJsonObject }?.asJsonObject
+            mp4?.get("sources")?.takeIf { it.isJsonArray }?.asJsonArray?.forEach { item ->
+                val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+                val rawFile = source.get("file")?.takeUnless { it.isJsonNull }?.asString
+                val fileUrl = rawFile?.takeIf { it.isNotBlank() }
+                    ?.let { resolveAbyssUrl(embedUrl, it) }
+                    ?.let { resolved ->
+                        if (resolved.contains("?")) "$resolved&ext=.mp4" else "$resolved?ext=.mp4"
+                    }
+                val directUrl = if (fileUrl == null) {
+                    val base = source.get("url")?.takeUnless { it.isJsonNull }?.asString
+                    val path = source.get("path")?.takeUnless { it.isJsonNull }?.asString
+                    if (base.isNullOrBlank() || path.isNullOrBlank() || base.contains("sssrr.org")) {
+                        null
+                    } else {
+                        resolveAbyssUrl(embedUrl, base.trimEnd('/') + "/" + path.trimStart('/'))
+                    }
+                } else null
+                addVideo(fileUrl ?: directUrl, ExtractorLinkType.VIDEO)
             }
-            return found
+
+            if (videoUrls.isEmpty()) {
+                return fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
+            }
+            val origin = runCatching {
+                val uri = URI(embedUrl)
+                uri.scheme + "://" + uri.host
+            }.getOrDefault("https://abyssplayer.com")
+            val streamHeaders = mapOf("Referer" to embedUrl, "Origin" to origin)
+            videoUrls.forEach { (url, type) ->
+                callback(
+                    newExtractorLink("$label", "$label", url, type = type) {
+                        this.quality = Qualities.Unknown.value
+                        this.referer = embedUrl
+                        this.headers = streamHeaders
+                    }
+                )
+            }
+            true
         } catch (_: Exception) {
-            return false
+            fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
+        }
+    }
+
+    private suspend fun fallbackAbyss(
+        embedUrl: String,
+        refererUrl: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        return try {
+            loadExtractor(embedUrl, refererUrl, subtitleCallback, callback)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -492,7 +507,7 @@ class LK21 : MainAPI() {
                     val embedUrl = try { JSONObject(postRes).optString("embedUrl") } catch (e: Exception) { null }
                     if (!embedUrl.isNullOrBlank()) {
                         if (host.equals("hydrax", ignoreCase = true) || embedUrl.contains("abyssplayer") || embedUrl.contains("playhydrax")) {
-                            val hydraxFound = extractHydrax(embedUrl, playerUrl, subtitleCallback, callback)
+                            val hydraxFound = extractAbyssPlayer(embedUrl, playerUrl, subtitleCallback, callback)
                             if (hydraxFound) {
                                 foundAny = true
                             }

@@ -1,17 +1,21 @@
 rootProject.name = "Tama-Stream-UWU"
 
-// Automatically include new extension modules added as top-level directories.
-val disabled = listOf<String>()
+// Only explicitly reviewed providers are included in builds.
+// Add a module here only after its source and dependencies have been audited.
+val extensionModules = listOf(
+    "Dutamovie21",
+    "Idlix",
+    "Kuramanime",
+    "Kuronime",
+    "LK21",
+    "MovieBox",
+    "Otakudesu",
+    "PusatFilm"
+)
 
-File(rootDir, ".").eachDir { dir ->
-    if (!disabled.contains(dir.name) && File(dir, "build.gradle.kts").exists()) {
-        include(dir.name)
+extensionModules.forEach { module ->
+    require(File(rootDir, "$module/build.gradle.kts").exists()) {
+        "Missing build.gradle.kts for approved extension module: $module"
     }
+    include(module)
 }
-
-fun File.eachDir(block: (File) -> Unit) {
-    listFiles()?.filter { it.isDirectory }?.forEach { block(it) }
-}
-
-// To include only selected extensions, add their directory names to "disabled"
-// or replace the automatic inclusion above with explicit include("ExtensionName") calls.

@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/github/commit-activity/m/tammaaa27/tama-stream-uwu?style=for-the-badge&logo=github&label=Activity" alt="Commit activity">
 </p>
 
-**A community-oriented collection of providers for CloudStream.**  
+**A curated collection of eight reviewed CloudStream providers.**  
 Made with 💜 and a little bit of UwU.
 
 [📥 Install](#-installation) · [🧩 Extensions](#-available-extensions) · [🛠️ Build](#️-build-from-source) · [📜 Credits & licenses](#-credits--third-party-licenses)
@@ -26,11 +26,9 @@ Made with 💜 and a little bit of UwU.
 | 🌸 **Kuramanime** | 🇮🇩 Indonesia | Anime & donghua |
 | 🌸 **Kuronime** | 🇮🇩 Indonesia | Anime |
 | 🌸 **Otakudesu** | 🇮🇩 Indonesia | Anime |
-| 🌸 **Sokuja** | 🇮🇩 Indonesia | Anime |
 | 🎬 **LK21** | 🇮🇩 Indonesia | Movies & series |
 | 🍿 **MovieBox** | 🌏 International | Movies & series |
 | 🎞️ **Idlix** | 🇮🇩 Indonesia | Movies & series |
-| 🐉 **NontonAnimeID** | 🇮🇩 Indonesia | Anime |
 | 🎬 **Dutamovie21** | 🇮🇩 Indonesia | Movies, TV series & anime |
 | 🎬 **Pusat Film** | 🇮🇩 Indonesia | Movies & TV series |
 
@@ -103,11 +101,6 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 - Some provider base URLs and module metadata have been adapted for the domains used by Tama Stream UwU.
 - The original MIT notice is preserved in [LICENSES/NONTON-INDO-MIT.txt](LICENSES/NONTON-INDO-MIT.txt).
 
-### 🐉 NontonAnimeID
-
-- **Upstream source:** [hexated / cloudstream-extensions-hexated](https://github.com/hexated/cloudstream-extensions-hexated)
-- The NontonAnimeID provider is adapted from the upstream extension code and maintained in this repository.
-
 ### 🎬 Dutamovie21
 
 - **Upstream source:** [Asm0d3usX / CloudX-V2](https://github.com/Asm0d3usX/CloudX-V2)
@@ -125,7 +118,7 @@ Tama Stream UwU originally started as a fork of [HatsuneMikuUwU / AnimeX](https:
 
 - [CloudStream](https://github.com/recloudstream/cloudstream) — the open-source streaming application and extension platform.
 
-Tama Stream UwU is an independent fork/collection. Provider adaptations, domain updates, and repository maintenance are maintained in this repository. We are not affiliated with the operators of the source websites or the upstream extension projects.
+Tama Stream UwU is an independent fork/collection. Provider adaptations, domain updates, local media decoding, and repository maintenance are maintained in this repository. We are not affiliated with the operators of the source websites or the upstream extension projects.
 
 ### 📌 License notes
 

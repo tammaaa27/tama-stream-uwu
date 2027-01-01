@@ -56,11 +56,6 @@ subprojects {
         tasks.withType<KotlinJvmCompile>().configureEach {
             compilerOptions {
                 jvmTarget.set(JvmTarget.JVM_17)
-                freeCompilerArgs.addAll(
-                    "-Xno-call-assertions",
-                    "-Xno-param-assertions",
-                    "-Xno-receiver-assertions"
-                )
             }
         }
     }
@@ -84,9 +79,6 @@ subprojects {
         add("implementation", "com.fasterxml.jackson.core:jackson-databind:2.22.2")
         add("implementation", "com.google.code.gson:gson:2.14.0")
 
-        // JavaScript Evaluation
-        add("implementation", "com.faendir.rhino:rhino-android:1.6.0")
-        add("implementation", "app.cash.quickjs:quickjs-android:0.9.2")
 
         // Utils & Core
         add("implementation", "me.xdrop:fuzzywuzzy:1.4.0")

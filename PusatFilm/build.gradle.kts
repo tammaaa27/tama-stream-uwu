@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Pusat Film - Indonesian movies and TV series"
