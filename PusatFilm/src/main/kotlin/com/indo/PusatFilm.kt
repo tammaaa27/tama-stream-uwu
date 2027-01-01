@@ -481,11 +481,11 @@ class PusatFilm : MainAPI() {
         // Prefer the embed belonging to the selected episode/movie playback object.
         if (!episodeId.isNullOrBlank()) {
             val matchingObject = playbackObjects.firstOrNull {
-                Regex("\"episodeId\"\\\\s*:\\\\s*(?:\"${Regex.escape(episodeId)}\"|${Regex.escape(episodeId)})")
+                Regex("\"episodeId\"\\s*:\\s*(?:\"${Regex.escape(episodeId)}\"|${Regex.escape(episodeId)})")
                     .containsMatchIn(it)
             }
             val matchedEmbed = matchingObject?.let {
-                Regex(""""embedUrl"\s*:\s*"([^"]+)"""")
+                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
                     .find(it)?.groupValues?.getOrNull(1)
             }?.let { normalizePlaybackUrl(it) }
             if (matchedEmbed != null) return matchedEmbed
@@ -495,7 +495,7 @@ class PusatFilm : MainAPI() {
         // Never fall back to the first arbitrary embedUrl: that may be a trailer.
         val playbackEmbed = playbackObjects.asSequence()
             .mapNotNull { obj ->
-                Regex(""""embedUrl"\\s*:\\s*"([^"]+)"""")
+                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
                     .find(obj)?.groupValues?.getOrNull(1)
             }
             .mapNotNull { normalizePlaybackUrl(it) }
@@ -550,7 +550,7 @@ class PusatFilm : MainAPI() {
                 json = JsonAsString(actionPayload)
             ).text
 
-            val embed = Regex(""""embedUrl"\s*:\s*"([^"]+)"""")
+                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
                 .find(unescapePlaybackPayload(response))
                 ?.groupValues?.getOrNull(1)
             embed?.let { normalizePlaybackUrl(it) }
@@ -593,7 +593,7 @@ class PusatFilm : MainAPI() {
         }
 
         // Episode entries may already carry the exact embed URL.
-        val fragmentEmbed = Regex("""#embedUrl=(https?://\S+)""")
+                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
             .find(data)?.groupValues?.getOrNull(1)
         if (!fragmentEmbed.isNullOrBlank()) {
             dispatchEmbed(fragmentEmbed)
