@@ -5,8 +5,15 @@ import com.lagradost.cloudstream3.LoadResponse.Companion.addActors
 import com.lagradost.cloudstream3.LoadResponse.Companion.addScore
 import com.lagradost.cloudstream3.LoadResponse.Companion.addTrailer
 import com.lagradost.cloudstream3.utils.*
+import android.util.Base64
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import org.jsoup.nodes.Element
 import java.net.URLEncoder
+import java.security.MessageDigest
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 
 class Dutamovie21 : MainAPI() {
     override var mainUrl = "https://dutamovie21.stream"
@@ -228,6 +235,107 @@ class Dutamovie21 : MainAPI() {
         }
     }
 
+    // AbyssPlayer stores its media configuration in a base64 JSON object.
+    // Newer player versions encrypt the media JSON with AES-CTR and expose
+    // separate audio files alongside the video HLS playlist.
+    private suspend fun loadAbyssPlayer(
+        url: String,
+        subtitleCallback: (SubtitleFile) -> Unit,
+        callback: (ExtractorLink) -> Unit
+    ): Boolean {
+        val pageHeaders = mapOf(
+            "Accept" to "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        )
+        val response = app.get(url, referer = url, headers = pageHeaders)
+        val html = response.text
+        val encoded = Regex("""(?:const|var)\\s+datas\\s*=\\s*"([^"]+)"""")
+            .find(html)?.groupValues?.getOrNull(1) ?: return false
+        val datasBytes = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: return false
+        val datas = runCatching {
+            JsonParser.parseString(String(datasBytes, Charsets.ISO_8859_1)).asJsonObject
+        }.getOrNull() ?: return false
+
+        val rawMedia = datas.get("media") ?: return false
+        val media = if (rawMedia.isJsonObject) {
+            rawMedia.asJsonObject
+        } else {
+            val encrypted = rawMedia.asString
+            val userId = datas.get("user_id")?.asString ?: return false
+            val slug = datas.get("slug")?.asString ?: return false
+            val md5Id = datas.get("md5_id")?.asString ?: return false
+            val seed = "$userId:$slug:$md5Id"
+            val firstDot = seed.indexOf('.')
+            val cleaned = (if (firstDot == -1) seed else seed.removeRange(firstDot, firstDot + 1))
+                .replace(":", "").replace("-", "")
+            val keySource = if (cleaned.isNotEmpty() && cleaned.all { it.isDigit() }) {
+                ByteArray(seed.length) { index ->
+                    val char = seed[index]
+                    if (char.isDigit()) char.digitToInt().toByte() else char.code.toByte()
+                }
+            } else seed.toByteArray(Charsets.UTF_8)
+            val key = MessageDigest.getInstance("MD5").digest(keySource)
+                .joinToString("") { "%02x".format(it) }.toByteArray(Charsets.US_ASCII)
+            val encryptedBytes = encrypted.toByteArray(Charsets.ISO_8859_1)
+            val decrypted = runCatching {
+                Cipher.getInstance("AES/CTR/NoPadding").run {
+                    init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(key.copyOfRange(0, 16)))
+                    doFinal(encryptedBytes)
+                }
+            }.getOrNull() ?: return false
+            runCatching { JsonParser.parseString(String(decrypted, Charsets.UTF_8)).asJsonObject }
+                .getOrNull() ?: return false
+        }
+
+        val hls = media.getAsJsonObject("hls") ?: return false
+        val playerHeaders = mapOf(
+            "Referer" to url,
+            "Origin" to "https://abyssplayer.com"
+        )
+        val audioTracks = hls.getAsJsonArray("sources")?.mapNotNull { item ->
+            val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val language = source.get("language")?.takeIf { !it.isJsonNull }?.asString
+            if (language.isNullOrBlank()) return@mapNotNull null
+            val rawAudio = source.get("url")?.takeIf { !it.isJsonNull }?.asString
+                ?: source.get("file")?.takeIf { !it.isJsonNull }?.asString
+                ?: return@mapNotNull null
+            val audioUrl = fixUrlNull(rawAudio) ?: return@mapNotNull null
+            newAudioFile(audioUrl) { headers = playerHeaders }
+        }.orEmpty()
+
+        val videoUrls = linkedSetOf<String>()
+        listOf("file", "url").forEach { key ->
+            hls.get(key)?.takeIf { !it.isJsonNull }?.asString?.let { videoUrls.add(it) }
+        }
+        hls.getAsJsonArray("sources")?.forEach { item ->
+            val source = item.takeIf { it.isJsonObject }?.asJsonObject ?: return@forEach
+            val language = source.get("language")?.takeIf { !it.isJsonNull }?.asString
+            if (!language.isNullOrBlank()) return@forEach
+            val rawVideo = source.get("file")?.takeIf { !it.isJsonNull }?.asString
+                ?: source.get("url")?.takeIf { !it.isJsonNull }?.asString
+                ?: return@forEach
+            if (rawVideo.contains(".m3u8", ignoreCase = true)) videoUrls.add(rawVideo)
+        }
+
+        var emitted = false
+        videoUrls.forEach { rawVideo ->
+            val videoUrl = fixUrlNull(rawVideo) ?: return@forEach
+            @Suppress("DEPRECATION")
+            val link = ExtractorLink(
+                source = name,
+                name = "AbyssPlayer",
+                url = videoUrl,
+                referer = url,
+                quality = Qualities.Unknown.value,
+                type = ExtractorLinkType.M3U8,
+                headers = playerHeaders,
+                audioTracks = audioTracks
+            )
+            callback(link)
+            emitted = true
+        }
+        return emitted
+    }
+
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
@@ -266,7 +374,13 @@ class Dutamovie21 : MainAPI() {
                 } else embed
 
                 if (iframe.isBlank() || !seenEmbeds.add(iframe)) return@forEach
-                loadExtractor(iframe, data, subtitleCallback, extractorCallback)
+                val isAbyss = iframe.contains("abyssplayer.com", ignoreCase = true) ||
+                    iframe.contains("short.icu", ignoreCase = true) ||
+                    iframe.contains("playhydrax.com", ignoreCase = true)
+                val abyssLoaded = if (isAbyss) {
+                    runCatching { loadAbyssPlayer(iframe, subtitleCallback, extractorCallback) }.getOrDefault(false)
+                } else false
+                if (!abyssLoaded) loadExtractor(iframe, data, subtitleCallback, extractorCallback)
             } catch (_: Exception) {
                 // Continue trying the other available player tabs.
             }
