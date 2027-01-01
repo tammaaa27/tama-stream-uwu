@@ -530,10 +530,7 @@ class PusatFilm : MainAPI() {
         return PlaybackIds(titleId, null)
     }
 
-    private suspend fun requestPlaybackEmbed(
-        pageUrl: String,
-        ids: PlaybackIds
-    ): String? {
+    private suspend fun requestPlaybackEmbed(pageUrl: String, ids: PlaybackIds): String? {
         return try {
             val episodeValue = ids.episodeId ?: "null"
             val actionPayload = "[" + ids.titleId + "," + episodeValue + "]"
@@ -550,7 +547,7 @@ class PusatFilm : MainAPI() {
                 json = JsonAsString(actionPayload)
             ).text
 
-                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
+            val embed = Regex("\\\"embedUrl\\\"\\\\s*:\\\\s*\\\"([^\\\"]+)\\\"")
                 .find(unescapePlaybackPayload(response))
                 ?.groupValues?.getOrNull(1)
             embed?.let { normalizePlaybackUrl(it) }
@@ -593,7 +590,7 @@ class PusatFilm : MainAPI() {
         }
 
         // Episode entries may already carry the exact embed URL.
-                Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
+        val fragmentEmbed = Regex("""#embedUrl=(https?://\\S+)""").find(data)?.groupValues?.getOrNull(1)
             .find(data)?.groupValues?.getOrNull(1)
         if (!fragmentEmbed.isNullOrBlank()) {
             dispatchEmbed(fragmentEmbed)
