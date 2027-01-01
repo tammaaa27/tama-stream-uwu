@@ -478,7 +478,6 @@ class PusatFilm : MainAPI() {
             extractObjectAfterKey(raw, "gate")
         )
 
-        // Prefer the embed belonging to the selected episode/movie playback object.
         if (!episodeId.isNullOrBlank()) {
             val matchingObject = playbackObjects.firstOrNull {
                 Regex("\"episodeId\"\\s*:\\s*(?:\"${Regex.escape(episodeId)}\"|${Regex.escape(episodeId)})")
@@ -491,8 +490,6 @@ class PusatFilm : MainAPI() {
             if (matchedEmbed != null) return matchedEmbed
         }
 
-        // Movies and series must use an embed inside the explicit watch/gate object.
-        // Never fall back to the first arbitrary embedUrl: that may be a trailer.
         val playbackEmbed = playbackObjects.asSequence()
             .mapNotNull { obj ->
                 Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
@@ -502,12 +499,32 @@ class PusatFilm : MainAPI() {
             .firstOrNull()
         if (playbackEmbed != null) return playbackEmbed
 
-        // A direct iframe is retained only for non-movie pages; movie pages can contain trailer iframes.
-        if (!pageUrl.contains("/movie/")) {
-            return Regex("""<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
-                .find(raw)?.groupValues?.getOrNull(1)?.let { normalizePlaybackUrl(it) }
+        // Recover movie sources serialized outside watch/gate, but never select an
+        // embed explicitly labelled as a trailer or teaser.
+        val embedPattern = Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
+        for (match in embedPattern.findAll(raw)) {
+            val candidate = match.groupValues.getOrNull(1) ?: continue
+            val contextStart = maxOf(0, match.range.first - 500)
+            val contextEnd = minOf(raw.length, match.range.last + 501)
+            val context = raw.substring(contextStart, contextEnd)
+            val trailerLabel = Regex(
+                "\"(?:type|name|label|title|category)\"\\s*:\\s*\"[^\"]*(?:trailer|teaser)[^\"]*\"",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(context)
+            if (trailerLabel) continue
+            val normalized = normalizePlaybackUrl(candidate) ?: continue
+            return normalized
         }
-        return null
+
+        // Some page versions expose the selected player as an iframe.
+        // URL normalization limits this to known providers and rejects YouTube.
+        val iframePattern = Regex(
+            """<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE
+        )
+        return iframePattern.findAll(raw)
+            .mapNotNull { it.groupValues.getOrNull(1)?.let { value -> normalizePlaybackUrl(value) } }
+            .firstOrNull()
     }
 
     private fun extractPlaybackIds(pageText: String): PlaybackIds? {
