@@ -25,13 +25,82 @@ class PusatFilm : MainAPI() {
     override var name = "Pusat Film"
     override val hasMainPage = true
     override var lang = "id"
-    override val hasDownloadSupport = true
+    override val hasDownloadSupport = false
     override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
 
     private val headers = mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36",
         "Referer" to "$mainUrl/"
     )
+
+    private val siteHost = URI(mainUrl).host.lowercase()
+
+    private val allowedKotakProviders = setOf(
+        "hydrax",
+        "gdriveplayer",
+        "streamtape",
+        "streamtape-1080",
+        "streamtape-720",
+        "streamtape-360"
+    )
+
+    private fun isSiteUrl(raw: String): Boolean {
+        return runCatching {
+            val uri = URI(raw.trim())
+            uri.scheme.equals("https", ignoreCase = true) &&
+                uri.host?.equals(siteHost, ignoreCase = true) == true &&
+                uri.userInfo == null &&
+                (uri.port == -1 || uri.port == 443)
+        }.getOrDefault(false)
+    }
+
+    private fun fixSiteUrl(raw: String): String? {
+        val fixed = fixUrlNull(raw.trim()) ?: return null
+        return fixed.takeIf { isSiteUrl(it) }
+    }
+
+    private fun fixPosterUrl(raw: String): String? {
+        val fixed = fixUrlNull(raw.trim()) ?: return null
+        val host = runCatching { URI(fixed).host?.lowercase() }.getOrNull() ?: return null
+        return fixed.takeIf {
+            host == siteHost ||
+                host == "assets.pusatfilm21info.com" ||
+                host == "image.tmdb.org"
+        }
+    }
+
+    private fun isAllowedPlaybackHost(hostValue: String): Boolean {
+        val host = hostValue.lowercase().trimEnd('.')
+        fun matches(domain: String): Boolean = host == domain || host.endsWith(".$domain")
+        val labels = host.split(".")
+        return matches("kotakajaib.me") ||
+            matches("playhydrax.com") ||
+            matches("abyssplayer.com") ||
+            matches("streamtape.com") ||
+            matches("streamtape.to") ||
+            matches("streamtape.net") ||
+            labels.contains("gdriveplayer") ||
+            labels.contains("abysscdn")
+    }
+
+    private fun isSafeMediaUrl(raw: String): Boolean {
+        return runCatching {
+            val uri = URI(raw.trim())
+            val scheme = uri.scheme?.lowercase()
+            val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching false
+            if (scheme != "https" && scheme != "http") return@runCatching false
+            if (uri.userInfo != null) return@runCatching false
+            if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+                return@runCatching false
+            }
+            val blocked = listOf(
+                "youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com",
+                "doubleclick.net", "googletagmanager.com", "google-analytics.com",
+                "googlesyndication.com", "facebook.com", "facebook.net"
+            )
+            blocked.none { host == it || host.endsWith(".$it") }
+        }.getOrDefault(false)
+    }
 
     override val mainPage = mainPageOf(
         "$mainUrl/movie?sort=release" to "Film Terbaru",
@@ -50,6 +119,7 @@ class PusatFilm : MainAPI() {
             if (base.contains("?")) "$base&page=$page" else "$base?page=$page"
         }
 
+        require(isSiteUrl(url)) { "Invalid PusatFilm URL" }
         val doc = app.get(url, headers = headers).document
         val seenUrls = mutableSetOf<String>()
         val items = doc.select(".card-grid a[href*='/movie/'], .card-grid a[href*='/series/'], a[href*='/movie/'], a[href*='/series/']").mapNotNull {
@@ -89,7 +159,7 @@ class PusatFilm : MainAPI() {
     private fun toSearchResponse(element: Element): SearchResponse? {
         val rawHref = element.attr("href").trim()
         if (rawHref.isBlank() || rawHref.startsWith("#")) return null
-        val href = fixUrlNull(rawHref) ?: return null
+        val href = fixSiteUrl(rawHref) ?: return null
 
         val img = element.selectFirst("img")
         val poster = img?.attr("src")?.ifBlank { null }
@@ -113,7 +183,7 @@ class PusatFilm : MainAPI() {
 
         return if (isSeries) {
             newTvSeriesSearchResponse(title, href, TvType.TvSeries) {
-                this.posterUrl = poster?.let { fixUrlNull(it) }
+                this.posterUrl = poster?.let { fixPosterUrl(it) }
             }
         } else {
             newMovieSearchResponse(title, href, TvType.Movie) {
@@ -163,7 +233,7 @@ class PusatFilm : MainAPI() {
             } else {
                 doc.select("a[href*='/season/'][href*='/episode/']").mapNotNull { a ->
                     val epHref = a.attr("href").ifBlank { return@mapNotNull null }
-                    val epUrl = fixUrlNull(epHref) ?: return@mapNotNull null
+                    val epUrl = fixSiteUrl(epHref) ?: return@mapNotNull null
                     val epText = a.text().trim()
 
                     val sMatch = Regex("""/season/(\d+)""", RegexOption.IGNORE_CASE).find(epHref)
@@ -201,7 +271,7 @@ class PusatFilm : MainAPI() {
 
             newTvSeriesLoadResponse(title, url, TvType.TvSeries, finalEpisodes) {
                 this.posterUrl = poster?.let { fixUrlNull(it) }
-                this.backgroundPosterUrl = backdrop?.let { fixUrlNull(it) }
+                this.backgroundPosterUrl = backdrop?.let { fixPosterUrl(it) }
                 this.plot = plot
                 this.year = year
                 this.tags = tags
@@ -288,7 +358,7 @@ class PusatFilm : MainAPI() {
                                     this.name = epName
                                     this.season = sNum
                                     this.episode = eNum
-                                    this.posterUrl = stillUrl
+                                    this.posterUrl = stillUrl?.let { fixPosterUrl(it) }
                                     this.description = epOverview
                                 })
                             }
@@ -321,13 +391,13 @@ class PusatFilm : MainAPI() {
             .replace("\\/", "/")
             .replace("&amp;", "&")
         if (value.startsWith("//")) value = "https:$value"
-        if (!value.startsWith("http://", true) && !value.startsWith("https://", true)) return null
+        if (!value.startsWith("https://", true)) return null
 
-        val host = runCatching { URI(value).host?.lowercase() }.getOrNull() ?: return null
-        // The site also exposes trailer/preview embeds. Never send YouTube players to CloudStream.
-        if (host.contains("youtube") || host == "youtu.be" || host.endsWith(".youtu.be")) return null
-        if (host.contains("pusatfilm21info.com")) return null
-        return value
+        val uri = runCatching { URI(value) }.getOrNull() ?: return null
+        val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
+        if (uri.userInfo != null || (uri.port != -1 && uri.port != 443)) return null
+        if (!isAllowedPlaybackHost(host)) return null
+        return uri.toString()
     }
 
     private fun extractCurrentEmbedUrl(
@@ -418,6 +488,7 @@ class PusatFilm : MainAPI() {
         callback: (ExtractorLink) -> Unit
     ): Boolean {
         val pageUrl = data.substringBefore("#")
+        if (!isSiteUrl(pageUrl)) return false
         var foundAny = false
         val trackingCallback: (ExtractorLink) -> Unit = { link ->
             foundAny = true
@@ -459,7 +530,8 @@ class PusatFilm : MainAPI() {
         if (pageText.isBlank()) return foundAny
 
         val unescaped = unescapePlaybackPayload(pageText)
-        val currentEmbed = extractCurrentEmbedUrl(unescaped, pageUrl, null)
+        val ids = extractPlaybackIds(unescaped)
+        val currentEmbed = extractCurrentEmbedUrl(unescaped, pageUrl, ids?.episodeId)
         if (!currentEmbed.isNullOrBlank()) {
             dispatchEmbed(currentEmbed)
             if (foundAny) return true
@@ -467,7 +539,6 @@ class PusatFilm : MainAPI() {
 
         // The current site now uses a nullable episodeId for movie playback and a new
         // Next.js server-action identifier. Resolve the selected movie/episode explicitly.
-        val ids = extractPlaybackIds(unescaped)
         if (ids != null) {
             val actionEmbed = requestPlaybackEmbed(pageUrl, ids)
             if (!actionEmbed.isNullOrBlank() && actionEmbed != currentEmbed) {
@@ -496,16 +567,18 @@ class PusatFilm : MainAPI() {
 
             val kp = embedDoc.selectFirst("#kp") ?: return
             val token = kp.attr("data-token").ifBlank { null } ?: return
-            val rawProviders = kp.select("button[data-p]").map { it.attr("data-p") }.filter { it.isNotBlank() }
+            // Only use known playback providers. Unknown IDs are not sent to remote endpoints.
+            val providers = kp.select("button[data-p]")
+                .map { it.attr("data-p").trim().lowercase() }
+                .filter { it in allowedKotakProviders }
                 .distinct()
-                .ifEmpty { listOf("hydrax", "gdriveplayer") }
-
-            // Prioritize hydrax and gdriveplayer, filter out vikingfile (requires Turnstile captcha)
-            val providers = rawProviders.filter { !it.contains("vikingfile", ignoreCase = true) }
                 .sortedWith(
-                    compareByDescending<String> { it.contains("hydrax", ignoreCase = true) || it.contains("abyss", ignoreCase = true) }
-                        .thenByDescending { it.contains("gdriveplayer", ignoreCase = true) }
+                    compareByDescending<String> { it == "hydrax" }
+                        .thenByDescending { it == "gdriveplayer" }
                 )
+                .take(allowedKotakProviders.size)
+
+            if (providers.isEmpty()) return
 
             for (provider in providers) {
                 try {
@@ -598,17 +671,17 @@ class PusatFilm : MainAPI() {
             ).text
             val encoded = Regex("""(?:const|var|let)\s+datas\s*=\s*["']([^"']+)["']""")
                 .find(html)?.groupValues?.getOrNull(1)
-                ?: return fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
+                ?: return false
 
             extractAbyssSubtitles(encoded, subtitleCallback)
             val media = decodeAbyssMedia(encoded)
-                ?: return fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
+                ?: return false
             val hls = media.get("hls")?.takeIf { it.isJsonObject }?.asJsonObject
             val videoUrls = linkedMapOf<String, ExtractorLinkType>()
 
             fun addVideo(raw: String?, type: ExtractorLinkType) {
                 val resolved = raw?.takeIf { it.isNotBlank() }?.let { resolveAbyssUrl(embedUrl, it) } ?: return
-                if (resolved.startsWith("https://") || resolved.startsWith("http://")) {
+                if (isSafeMediaUrl(resolved)) {
                     videoUrls[resolved] = type
                 }
             }
@@ -652,7 +725,7 @@ class PusatFilm : MainAPI() {
             }
 
             if (videoUrls.isEmpty()) {
-                return fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
+                return false
             }
             val origin = runCatching {
                 val uri = URI(embedUrl)
@@ -670,20 +743,6 @@ class PusatFilm : MainAPI() {
             }
             true
         } catch (_: Exception) {
-            fallbackAbyss(embedUrl, refererUrl, subtitleCallback, callback)
-        }
-    }
-
-    private suspend fun fallbackAbyss(
-        embedUrl: String,
-        refererUrl: String,
-        subtitleCallback: (SubtitleFile) -> Unit,
-        callback: (ExtractorLink) -> Unit
-    ): Boolean {
-        return try {
-            loadExtractor(embedUrl, refererUrl, subtitleCallback, callback)
-            true
-        } catch (_: Exception) {
             false
         }
     }
@@ -694,14 +753,15 @@ class PusatFilm : MainAPI() {
             val rawJsonStr = String(rawBytes, Charsets.ISO_8859_1)
             val json = JSONObject(rawJsonStr)
             val md5Id = json.optString("md5_id")
-            if (md5Id.isBlank()) return
+            if (!md5Id.matches(Regex("[a-fA-F0-9]{32}"))) return
 
             val subs = json.optJSONObject("config")?.optJSONArray("subtitles") ?: return
             for (i in 0 until subs.length()) {
                 val subObj = subs.optJSONObject(i) ?: continue
                 val subSlug = subObj.optString("slug")
-                if (subSlug.isBlank()) continue
-                val subType = subObj.optString("type", "srt").ifBlank { "srt" }
+                if (!subSlug.matches(Regex("[a-zA-Z0-9_-]+"))) continue
+                val subType = subObj.optString("type", "srt").ifBlank { "srt" }.lowercase()
+                if (subType !in setOf("srt", "vtt", "ass", "ssa")) continue
                 val rawLang = subObj.optString("lang", "id").ifBlank { "id" }
                 val langLabel = when (rawLang.lowercase()) {
                     "id", "ind", "indonesian", "indonesia" -> "Indonesian"
