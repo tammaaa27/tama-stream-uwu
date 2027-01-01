@@ -38,7 +38,8 @@ class Dutamovie21 : MainAPI() {
     )
 
     override val mainPage = mainPageOf(
-        // Country filters intentionally exclude Thailand, China and Philippines.\n        "country/indonesia/page/%d/" to "Indonesia",
+        // Country filters intentionally exclude Thailand, China and Philippines.
+        "country/indonesia/page/%d/" to "Indonesia",
         "category/box-office/page/%d/" to "Box Office",
         "category/serial-tv/page/%d/" to "TV Series",
         "action/page/%d/" to "Action",
