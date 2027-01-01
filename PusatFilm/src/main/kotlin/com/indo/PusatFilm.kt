@@ -465,7 +465,6 @@ class PusatFilm : MainAPI() {
         }
     }
 
-
     private fun resolveAbyssUrl(base: String, value: String): String? {
         if (value.isBlank()) return null
         return runCatching {
@@ -512,7 +511,6 @@ class PusatFilm : MainAPI() {
             null
         }
     }
-
 
     private suspend fun extractAbyss(
         embedUrl: String,
@@ -593,7 +591,7 @@ class PusatFilm : MainAPI() {
             val streamHeaders = mapOf("Referer" to embedUrl, "Origin" to origin)
             videoUrls.forEach { (url, type) ->
                 callback(
-                    newExtractorLink("$label", "$label", url, type = type) {
+                    newExtractorLink("HydraX", "HydraX", url, type = type) {
                         this.quality = Qualities.Unknown.value
                         this.referer = embedUrl
                         this.headers = streamHeaders
