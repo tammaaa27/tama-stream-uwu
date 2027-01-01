@@ -38,6 +38,7 @@ class PusatFilm : MainAPI() {
     private val allowedKotakProviders = setOf(
         "hydrax",
         "gdriveplayer",
+        "abyss",
         "streamtape",
         "streamtape-1080",
         "streamtape-720",
@@ -66,8 +67,12 @@ class PusatFilm : MainAPI() {
             host == siteHost ||
                 host == "assets.pusatfilm21info.com" ||
                 host == "image.tmdb.org"
-        }
-    }
+        } && runCatching {
+            val uri = URI(fixed)
+            uri.scheme.equals("https", ignoreCase = true) &&
+                uri.userInfo == null &&
+                (uri.port == -1 || uri.port == 443)
+        }.getOrDefault(false)
 
     private fun isAllowedPlaybackHost(hostValue: String): Boolean {
         val host = hostValue.lowercase().trimEnd('.')
@@ -79,7 +84,18 @@ class PusatFilm : MainAPI() {
             matches("streamtape.com") ||
             matches("streamtape.to") ||
             matches("streamtape.net") ||
-            labels.contains("gdriveplayer") ||
+            matches("streamtape.xyz") ||
+            matches("gdriveplayer.to") ||
+            matches("gdriveplayerapi.com") ||
+            matches("gdriveplayer.app") ||
+            matches("gdriveplayer.fun") ||
+            matches("gdriveplayer.io") ||
+            matches("gdriveplayer.me") ||
+            matches("gdriveplayer.biz") ||
+            matches("gdriveplayer.org") ||
+            matches("gdriveplayer.us") ||
+            matches("gdriveplayer.co") ||
+            matches("databasegdriveplayer.co") ||
             labels.contains("abysscdn")
     }
 
@@ -89,9 +105,24 @@ class PusatFilm : MainAPI() {
             val scheme = uri.scheme?.lowercase()
             val host = uri.host?.lowercase()?.trimEnd('.') ?: return@runCatching false
             if (scheme != "https" && scheme != "http") return@runCatching false
-            if (uri.userInfo != null) return@runCatching false
-            if (host == "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+            if (uri.userInfo != null || (uri.port != -1 && uri.port != 80 && uri.port != 443)) {
                 return@runCatching false
+            }
+            if (host == "localhost" || host.endsWith(".localhost") ||
+                host.endsWith(".local") || host.endsWith(".internal") ||
+                host.contains(":")) {
+                return@runCatching false
+            }
+            val octets = host.split(".").map { it.toIntOrNull() }
+            if (octets.size == 4 && octets.all { it != null && it in 0..255 }) {
+                val a = octets[0]!!
+                val b = octets[1]!!
+                if (a == 0 || a == 10 || a == 127 || a >= 224 ||
+                    (a == 169 && b == 254) ||
+                    (a == 172 && b in 16..31) ||
+                    (a == 192 && b == 168)) {
+                    return@runCatching false
+                }
             }
             val blocked = listOf(
                 "youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com",
@@ -187,7 +218,7 @@ class PusatFilm : MainAPI() {
             }
         } else {
             newMovieSearchResponse(title, href, TvType.Movie) {
-                this.posterUrl = poster?.let { fixUrlNull(it) }
+                this.posterUrl = poster?.let { fixPosterUrl(it) }
             }
         }
     }
