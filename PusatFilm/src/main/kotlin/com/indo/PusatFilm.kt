@@ -414,7 +414,11 @@ class PusatFilm : MainAPI() {
     private fun unescapePlaybackPayload(value: String): String {
         return value
             .replace("\\u0026", "&")
+            .replace("\\u003a", ":")
+            .replace("\\u002f", "/")
+            .replace("\\u002F", "/")
             .replace("\\/", "/")
+            .replace("&amp;", "&")
             .replace("\\\"", "\"")
     }
 
@@ -424,11 +428,9 @@ class PusatFilm : MainAPI() {
             .replace("\\/", "/")
             .replace("&amp;", "&")
         if (value.startsWith("//")) value = "https:$value"
-        if (!value.startsWith("https://", true)) return null
+        if (!value.startsWith("https://", true) && !value.startsWith("http://", true)) return null
 
         val uri = runCatching { URI(value) }.getOrNull() ?: return null
-        val host = uri.host?.lowercase()?.trimEnd('.') ?: return null
-        if (uri.userInfo != null || (uri.port != -1 && uri.port != 443)) return null
         if (!isSafeMediaUrl(value)) return null
         return uri.toString()
     }
@@ -473,58 +475,90 @@ class PusatFilm : MainAPI() {
     ): List<String> {
         val raw = unescapePlaybackPayload(pageText)
         val candidates = linkedSetOf<String>()
-
-        fun isTrailerContext(context: String): Boolean =
-            Regex(
-                "\"(?:type|name|label|title|category)\"\\s*:\\s*\"[^\"]*(?:trailer|teaser)[^\"]*\"|\"isTrailer\"\\s*:\\s*true",
-                RegexOption.IGNORE_CASE
-            ).containsMatchIn(context)
-
-        fun addObjectSources(obj: String) {
-            if (isTrailerContext(obj)) return
-            Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"").findAll(obj)
-                .forEach { match ->
-                    val normalized = normalizePlaybackUrl(match.groupValues.getOrNull(1) ?: return@forEach)
-                    if (normalized != null) candidates.add(normalized)
-                }
-        }
-
-        val playbackObjects = listOfNotNull(
-            extractObjectAfterKey(raw, "watch"),
-            extractObjectAfterKey(raw, "gate")
+        val trailerPattern = Regex(
+            """"(?:type|name|label|title|category)"\s*:\s*"[^"]*(?:trailer|teaser)[^"]*"|"isTrailer"\s*:\s*true""",
+            RegexOption.IGNORE_CASE
+        )
+        val playerContextPattern = Regex(
+            """(?:player|playback|watch|gate|stream|video|embed|source|server|episode)""",
+            RegexOption.IGNORE_CASE
+        )
+        val specificKeys = setOf(
+            "embedurl", "iframeurl", "videourl", "playerurl", "streamurl",
+            "sourceurl", "fileurl", "downloadurl"
         )
 
-        // Prefer the object for the selected episode, then retain the other real
-        // player choices as fallbacks. Explicit trailer/teaser objects are skipped.
-        if (!episodeId.isNullOrBlank()) {
-            val episodePattern = Regex(
-                "\"episodeId\"\\s*:\\s*(?:\"" + Regex.escape(episodeId) + "\"|" + Regex.escape(episodeId) + ")"
-            )
-            playbackObjects.filter { episodePattern.containsMatchIn(it) }.forEach { addObjectSources(it) }
-        }
-        playbackObjects.forEach { addObjectSources(it) }
-
-        // Recover additional embeds serialized outside watch/gate. Keep the context
-        // window narrow so a separate trailer label elsewhere cannot hide valid sources.
-        val embedPattern = Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
-        embedPattern.findAll(raw).forEach { match ->
-            val startIndex = maxOf(0, match.range.first - 180)
-            val endIndex = minOf(raw.length, match.range.last + 181)
-            if (!isTrailerContext(raw.substring(startIndex, endIndex))) {
-                val normalized = normalizePlaybackUrl(match.groupValues.getOrNull(1) ?: return@forEach)
-                if (normalized != null) candidates.add(normalized)
+        fun add(rawUrl: String?, context: String, explicitPlayerField: Boolean = false) {
+            if (rawUrl.isNullOrBlank() || trailerPattern.containsMatchIn(context)) return
+            val normalized = normalizePlaybackUrl(rawUrl) ?: return
+            val path = runCatching { URI(normalized).path.orEmpty() }.getOrDefault("")
+            val directMedia = Regex("""(?i)\.(?:m3u8|mp4|m4v|mpd)$""").containsMatchIn(path)
+            val host = runCatching { URI(normalized).host.orEmpty().lowercase() }.getOrDefault("")
+            val knownProvider = listOf(
+                "streamtape", "vikingfile", "kotakajaib", "hydrax", "abyssplayer",
+                "gdriveplayer", "dood", "filemoon", "mp4upload", "mixdrop",
+                "streamwish", "streamlare", "vidhide", "voe", "upstream", "streamsb"
+            ).any { host.contains(it) }
+            if (explicitPlayerField || directMedia || knownProvider || playerContextPattern.containsMatchIn(context)) {
+                candidates.add(normalized)
             }
         }
 
-        val iframePattern = Regex("""<iframe[^>]+(?:src|data-src)=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+        // Next.js may change the JSON property names between releases.
+        // Include the common player/source aliases, not just embedUrl.
+        val propertyPattern = Regex(
+            """"(embedUrl|iframeUrl|videoUrl|playerUrl|streamUrl|sourceUrl|fileUrl|downloadUrl|url|src|file|source|link)"\s*:\s*"([^"]+)"""",
+            RegexOption.IGNORE_CASE
+        )
+        propertyPattern.findAll(raw).forEach { match ->
+            val key = match.groupValues.getOrNull(1)?.lowercase().orEmpty()
+            val value = match.groupValues.getOrNull(2) ?: return@forEach
+            val contextStart = maxOf(0, match.range.first - 320)
+            val contextEnd = minOf(raw.length, match.range.last + 321)
+            val context = raw.substring(contextStart, contextEnd)
+            add(value, context, key in specificKeys)
+        }
+
+        // Inspect normal and lazy-loaded player elements.
+        val iframePattern = Regex(
+            """<iframe\b[^>]*(?:src|data-src|data-lazy-src|data-url)=["']([^"']+)["'][^>]*>""",
+            RegexOption.IGNORE_CASE
+        )
         iframePattern.findAll(raw).forEach { match ->
-            val startIndex = maxOf(0, match.range.first - 180)
-            val endIndex = minOf(raw.length, match.range.last + 181)
-            if (!isTrailerContext(raw.substring(startIndex, endIndex))) {
-                val normalized = normalizePlaybackUrl(match.groupValues.getOrNull(1) ?: return@forEach)
-                if (normalized != null) candidates.add(normalized)
+            val contextStart = maxOf(0, match.range.first - 240)
+            val contextEnd = minOf(raw.length, match.range.last + 241)
+            add(match.groupValues.getOrNull(1), raw.substring(contextStart, contextEnd), true)
+        }
+
+        val mediaElementPattern = Regex(
+            """<(?:video|source)\b[^>]*(?:src|data-src|data-url)=["']([^"']+)["'][^>]*>""",
+            RegexOption.IGNORE_CASE
+        )
+        mediaElementPattern.findAll(raw).forEach { match ->
+            val contextStart = maxOf(0, match.range.first - 240)
+            val contextEnd = minOf(raw.length, match.range.last + 241)
+            add(match.groupValues.getOrNull(1), raw.substring(contextStart, contextEnd), true)
+        }
+
+        // Some hosts are emitted as plain URLs in scripts instead of JSON properties.
+        val plainUrlPattern = Regex("""https?://[^"'<>\\s]+""", RegexOption.IGNORE_CASE)
+        plainUrlPattern.findAll(raw).forEach { match ->
+            val value = match.value.trimEnd(',', ';', ')', ']', '}')
+            val host = runCatching { URI(value).host.orEmpty().lowercase() }.getOrDefault("")
+            val path = runCatching { URI(value).path.orEmpty() }.getOrDefault("")
+            val knownProvider = listOf(
+                "streamtape", "vikingfile", "kotakajaib", "hydrax", "abyssplayer",
+                "gdriveplayer", "dood", "filemoon", "mp4upload", "mixdrop",
+                "streamwish", "streamlare", "vidhide", "voe", "upstream", "streamsb"
+            ).any { host.contains(it) }
+            val directMedia = Regex("""(?i)\.(?:m3u8|mp4|m4v|mpd)$""").containsMatchIn(path)
+            if (knownProvider || directMedia) {
+                val contextStart = maxOf(0, match.range.first - 220)
+                val contextEnd = minOf(raw.length, match.range.last + 221)
+                add(value, raw.substring(contextStart, contextEnd), true)
             }
         }
+
         return candidates.toList()
     }
 
@@ -563,12 +597,27 @@ class PusatFilm : MainAPI() {
                 ),
                 json = JsonAsString(actionPayload)
             ).text
-            val decoded = unescapePlaybackPayload(response)
-            Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"")
-                .findAll(decoded)
-                .mapNotNull { it.groupValues.getOrNull(1)?.let { value -> normalizePlaybackUrl(value) } }
-                .distinct()
-                .toList()
+            extractCurrentEmbedUrls(response, ids.episodeId)
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    private suspend fun requestLegacyPlaybackEmbeds(pageUrl: String, ids: PlaybackIds): List<String> {
+        return try {
+            val query = buildString {
+                append("$mainUrl/api/download?titleId=")
+                append(URLEncoder.encode(ids.titleId, "UTF-8"))
+                if (!ids.episodeId.isNullOrBlank()) {
+                    append("&episodeId=")
+                    append(URLEncoder.encode(ids.episodeId, "UTF-8"))
+                }
+            }
+            val response = app.get(
+                query,
+                headers = headers + mapOf("Referer" to pageUrl)
+            ).text
+            extractCurrentEmbedUrls(response, ids.episodeId)
         } catch (_: Exception) {
             emptyList()
         }
@@ -678,6 +727,22 @@ class PusatFilm : MainAPI() {
             val embedUrl = normalizePlaybackUrl(rawUrl) ?: return
             if (!seenEmbedUrls.add(embedUrl)) return
             try {
+                val mediaPath = runCatching { URI(embedUrl).path.orEmpty() }.getOrDefault("")
+                val directType = when {
+                    mediaPath.endsWith(".m3u8", true) || mediaPath.endsWith(".mpd", true) -> ExtractorLinkType.M3U8
+                    mediaPath.endsWith(".mp4", true) || mediaPath.endsWith(".m4v", true) -> ExtractorLinkType.VIDEO
+                    else -> null
+                }
+                if (directType != null) {
+                    trackingCallback(
+                        newExtractorLink("PusatFilm", "PusatFilm", embedUrl, type = directType) {
+                            this.quality = Qualities.Unknown.value
+                            this.referer = pageUrl
+                            this.headers = mapOf("Referer" to pageUrl)
+                        }
+                    )
+                    return
+                }
                 val share = Regex("""kotakajaib\.me/(?:embed|file)/([a-zA-Z0-9_-]+)""")
                     .find(embedUrl)?.groupValues?.getOrNull(1)
                 when {
@@ -686,8 +751,10 @@ class PusatFilm : MainAPI() {
                     embedUrl.contains("playhydrax.com", ignoreCase = true) ||
                         embedUrl.contains("abyssplayer.com", ignoreCase = true) ->
                         extractAbyss(embedUrl, pageUrl, subtitleCallback, trackingCallback)
-                    runCatching { URI(embedUrl).host?.endsWith("vikingfile.com", ignoreCase = true) == true }.getOrDefault(false) ->
-                        extractVikingFile(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                    runCatching { URI(embedUrl).host?.endsWith("vikingfile.com", ignoreCase = true) == true }.getOrDefault(false) -> {
+                        val extracted = extractVikingFile(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                        if (!extracted) loadExtractor(embedUrl, pageUrl, subtitleCallback, trackingCallback)
+                    }
                     else -> loadExtractor(embedUrl, pageUrl, subtitleCallback, trackingCallback)
                 }
             } catch (_: Exception) {
@@ -707,7 +774,10 @@ class PusatFilm : MainAPI() {
         val unescaped = unescapePlaybackPayload(pageText)
         val ids = extractPlaybackIds(unescaped)
         extractCurrentEmbedUrls(unescaped, ids?.episodeId).forEach { dispatchEmbed(it) }
-        if (ids != null) requestPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it) }
+        if (ids != null) {
+            requestPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it) }
+            requestLegacyPlaybackEmbeds(pageUrl, ids).forEach { dispatchEmbed(it) }
+        }
         return foundAny
     }
 
