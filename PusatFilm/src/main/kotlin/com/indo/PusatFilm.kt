@@ -510,7 +510,20 @@ class PusatFilm : MainAPI() {
             """"(embedUrl|iframeUrl|videoUrl|playerUrl|streamUrl|sourceUrl|fileUrl|downloadUrl|url|src|file|source|link)"\s*:\s*"([^"]+)"""",
             RegexOption.IGNORE_CASE
         )
-        propertyPattern.findAll(raw).forEach { match ->
+        val propertyMatches = propertyPattern.findAll(raw).toList()
+        val episodePattern = episodeId?.takeIf { it.isNotBlank() }?.let { id ->
+            Regex("\"episodeId\"\\s*:\\s*(?:\"" + Regex.escape(id) + "\"|" + Regex.escape(id) + ")")
+        }
+        val orderedPropertyMatches = if (episodePattern == null) {
+            propertyMatches
+        } else {
+            propertyMatches.sortedBy { match ->
+                val contextStart = maxOf(0, match.range.first - 320)
+                val contextEnd = minOf(raw.length, match.range.last + 321)
+                if (episodePattern.containsMatchIn(raw.substring(contextStart, contextEnd))) 0 else 1
+            }
+        }
+        orderedPropertyMatches.forEach { match ->
             val key = match.groupValues.getOrNull(1)?.lowercase().orEmpty()
             val value = match.groupValues.getOrNull(2) ?: return@forEach
             val contextStart = maxOf(0, match.range.first - 320)
@@ -541,7 +554,7 @@ class PusatFilm : MainAPI() {
         }
 
         // Some hosts are emitted as plain URLs in scripts instead of JSON properties.
-        val plainUrlPattern = Regex("""https?://[^"'<>\\s]+""", RegexOption.IGNORE_CASE)
+        val plainUrlPattern = Regex("""https?://[^"'<>\s]+""", RegexOption.IGNORE_CASE)
         plainUrlPattern.findAll(raw).forEach { match ->
             val value = match.value.trimEnd(',', ';', ')', ']', '}')
             val host = runCatching { URI(value).host.orEmpty().lowercase() }.getOrDefault("")
