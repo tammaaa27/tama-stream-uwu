@@ -474,6 +474,12 @@ class PusatFilm : MainAPI() {
         val raw = unescapePlaybackPayload(pageText)
         val candidates = linkedSetOf<String>()
 
+        fun isTrailerContext(context: String): Boolean =
+            Regex(
+                "\"(?:type|name|label|title|category)\"\\s*:\\s*\"[^\"]*(?:trailer|teaser)[^\"]*\"|\"isTrailer\"\\s*:\\s*true",
+                RegexOption.IGNORE_CASE
+            ).containsMatchIn(context)
+
         fun addObjectSources(obj: String) {
             if (isTrailerContext(obj)) return
             Regex("\"embedUrl\"\\s*:\\s*\"([^\"]+)\"").findAll(obj)
@@ -482,12 +488,6 @@ class PusatFilm : MainAPI() {
                     if (normalized != null) candidates.add(normalized)
                 }
         }
-
-        fun isTrailerContext(context: String): Boolean =
-            Regex(
-                "\"(?:type|name|label|title|category)\"\\s*:\\s*\"[^\"]*(?:trailer|teaser)[^\"]*\"|\"isTrailer\"\\s*:\\s*true",
-                RegexOption.IGNORE_CASE
-            ).containsMatchIn(context)
 
         val playbackObjects = listOfNotNull(
             extractObjectAfterKey(raw, "watch"),
